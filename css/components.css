@@ -513,93 +513,80 @@ main { position: relative; isolation: isolate; }
   .total-count span { font-size: 22px; }
 }
 
-/* ---------------------------------------------------------------------- home: the arcade */
+/* ---------------------------------------------------------------------- home: the Regions */
 
-.regions { padding: 26px 0 56px; background: var(--deep); }
-.regions-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 28px; margin-bottom: 20px; }
-.regions-head .section-intro { max-width: none; }
+.regions { padding: 56px 0 72px; background: var(--deep); }
+.regions .section-heading { margin-bottom: 24px; }
 
-.arcade { display: flex; gap: 5px; margin: 0; padding: 0 12px; list-style: none; }
-.arcade > li { display: flex; min-width: 0; }
-.window { position: relative; flex: 1; display: block; min-width: 0; color: var(--ink); text-decoration: none; }
-.window:hover { color: var(--ink); }
-
-.window-glass {
-  position: absolute;
-  inset: 0;
+/* Two cards to a row, four on a wide screen. The rules below widen the last cards of an uneven row, so the grid
+   always ends flush however many Regions are open. */
+.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 160px; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.place { display: flex; min-width: 0; }
+.place-link {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
   overflow: hidden;
+  border-radius: 6px;
   background: var(--well);
-  -webkit-mask: var(--lancet) top / 100% auto no-repeat;
-  mask: var(--lancet) top / 100% auto no-repeat;
+  color: var(--ink);
+  text-decoration: none;
 }
-.window-glass img { position: absolute; left: 50%; top: 0; translate: -50%; height: 100%; aspect-ratio: 16 / 9; max-width: none; object-fit: cover; filter: brightness(1.35) saturate(1.15); }
-/* What is not done yet stays in shadow, from the top down. */
-.window-shade { position: absolute; inset: 0 0 auto; background: color-mix(in oklab, var(--deep) 62%, transparent); overflow: hidden; }
-/* The line where the light has reached; clipped away when nothing is left in shadow. */
-.window-shade::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--light); }
-.window--available .window-shade::after { content: none; }
-/* Dark glass, held by its lead. */
-.window--locked .window-shade, .window--empty .window-shade { display: none; }
-.window--locked .window-glass, .window--empty .window-glass, [data-world="locked"] .band-glass {
-  background:
-    repeating-linear-gradient(60deg, transparent 0 21px, color-mix(in oklab, var(--line) 45%, transparent) 21px 22px),
-    repeating-linear-gradient(-60deg, transparent 0 21px, color-mix(in oklab, var(--line) 45%, transparent) 21px 22px),
-    var(--raised);
+.place-link:hover { color: var(--ink); box-shadow: 0 0 0 3px var(--edge); }
+.place-picture { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(1.35) saturate(1.15); }
+/* The shade belongs to the words, so it is as tall as they are and the picture above them stays bright. */
+.place-words {
+  display: flex;
+  flex-direction: column;
+  padding: 44px 14px 16px;
+  background: linear-gradient(transparent, color-mix(in oklab, var(--deep) 80%, transparent) 44px, var(--deep));
 }
-.is-lighting .window-shade { animation: light-up 1.1s cubic-bezier(0.3, 0, 0.1, 1) backwards; }
-@keyframes light-up { from { height: 100%; } }
+.place-name { font-family: var(--font-display); font-size: 25px; line-height: 1; overflow-wrap: anywhere; }
+.place-facts { margin-top: 5px; font-size: 16px; line-height: 1.25; }
+.place-bar { height: 6px; margin-top: 10px; border-radius: 3px; background: color-mix(in oklab, var(--ink) 28%, transparent); overflow: hidden; }
+.place-bar-fill { display: block; height: 100%; background: var(--light); transform-origin: left; }
+.is-filling .place-bar-fill { animation: fill-up 1s cubic-bezier(0.3, 0, 0.1, 1) backwards; }
+@keyframes fill-up { from { transform: scaleX(0); } }
 
-.window-name { display: block; font-family: var(--font-display); font-size: 34px; line-height: 0.95; overflow-wrap: anywhere; }
-.window-state, .window-detail { display: block; }
+/* The Region the next step is in. */
+.place.is-here { grid-column: 1 / -1; grid-row: span 2; }
+.is-here .place-link { box-shadow: 0 0 0 3px var(--light); }
+.is-here .place-words { padding: 56px 24px 24px; }
+.is-here .place-name { font-size: clamp(42px, 5vw, 64px); }
+.is-here .place-facts { margin-top: 8px; font-size: 18px; }
 
-/* Wide screens: 28 windows in one row. The one under the pointer or focus opens; left alone, the one the next
-   step is in stands open. */
-@media (min-width: 1001px) {
-  .arcade { height: 440px; }
-  .arcade > li { flex: 1 1 0; transition: flex-grow 0.35s cubic-bezier(0.3, 0, 0.1, 1); }
-  .arcade > li:is(:hover, :focus-within), .arcade:not(:hover, :focus-within) > .is-here { flex-grow: 8; }
-
-  /* The name runs down from under the arch, so it is in view before the windows are. */
-  .window-spine {
-    position: absolute;
-    inset: 44px 0 auto;
-    display: flex;
-    align-items: center;
-    writing-mode: vertical-rl;
-    padding: 6px 0 40px;
-    font-family: var(--font-display);
-    font-size: 26px;
-    line-height: 1;
-    white-space: nowrap;
-    text-shadow: 0 0 6px var(--deep), 0 0 2px var(--deep);
-    transition: opacity 0.2s;
-  }
-  .window--locked .window-spine, .window--empty .window-spine { color: var(--soft); }
-
-  .window-info {
-    position: absolute;
-    inset: auto 0 0;
-    padding: 110px 20px 20px;
-    background: linear-gradient(transparent, var(--deep) 82%);
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .arcade > li:is(:hover, :focus-within) .window-info, .arcade:not(:hover, :focus-within) > .is-here .window-info { opacity: 1; transition-delay: 0.12s; }
-  .arcade > li:is(:hover, :focus-within) .window-spine, .arcade:not(:hover, :focus-within) > .is-here .window-spine { opacity: 0; }
-  .window-name { margin-bottom: 8px; }
-  .window:focus-visible { outline-offset: 2px; }
-}
-
-/* Narrower: a list, each row with its own small window. */
 @media (max-width: 1000px) {
-  .arcade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 32px; max-width: var(--frame); margin: 0 auto; padding: 0 var(--gutter); }
-  .window { display: flex; align-items: center; gap: 20px; min-height: 124px; }
-  .window-glass { position: relative; inset: auto; flex: none; width: 76px; height: 116px; }
-  .window-spine { display: none; }
-  .window-info { min-width: 0; }
-  .window-name { font-size: 30px; }
-  .window-state, .window-detail { font-size: 16px; color: var(--soft); }
+  .places--led > :last-child:nth-child(2n), .places:not(.places--led) > :last-child:nth-child(2n + 1) { grid-column: span 2; }
 }
+@media (min-width: 1001px) {
+  .places { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 190px; gap: 12px; }
+  .place-words { padding: 44px 20px 20px; }
+  .place-name { font-size: 29px; }
+  .place.is-here { grid-column: span 2; }
+  .is-here .place-words { padding: 64px 30px 30px; }
+  /* Beside the large card there is room for four: one, two or three share it. */
+  .places--led > .is-here:only-child { grid-column: 1 / -1; }
+  .places--led > :nth-child(2):last-child { grid-column: span 2; grid-row: span 2; }
+  .places--led > :nth-child(2):nth-last-child(2), .places--led > :nth-child(3):last-child,
+  .places--led > :nth-child(2):nth-last-child(3) { grid-column: span 2; }
+  /* Below it, rows of four: a last row of one, two or three. */
+  .places--led > :nth-child(4n + 6):last-child { grid-column: 1 / -1; }
+  .places--led > :nth-child(4n + 6):nth-last-child(2), .places--led > :nth-child(4n + 7):last-child,
+  .places--led > :nth-child(4n + 8):last-child { grid-column: span 2; }
+}
+
+.closed { margin-top: 48px; }
+.closed-heading { margin-bottom: 12px; font-size: 30px; }
+.closed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 6px 20px; margin: 0; padding: 0; list-style: none; }
+.closed-link { display: block; min-height: 44px; padding: 8px 0; text-decoration: none; }
+.closed-name { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1.1; }
+.closed-needs { display: block; margin-top: 3px; font-size: 16px; line-height: 1.35; color: var(--soft); }
+a.closed-link:hover .closed-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (min-width: 641px) { .closed-list { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 32px; } }
 
 .home-rest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 56px 96px; padding-top: 72px; padding-bottom: 104px; }
 .home-main { display: flex; flex-direction: column; gap: 56px; min-width: 0; }
@@ -621,6 +608,13 @@ main { position: relative; isolation: isolate; }
 .band-glass { position: absolute; inset: 0; overflow: hidden; background: var(--well); -webkit-mask: var(--lancet) top / 100% auto no-repeat; mask: var(--lancet) top / 100% auto no-repeat; }
 .band-glass img { width: 100%; height: 100%; object-fit: cover; filter: brightness(1.35) saturate(1.15); }
 .band-glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, var(--deep)); }
+/* A Region that is still Locked: dark glass, held by its lead. */
+[data-world="locked"] .band-glass {
+  background:
+    repeating-linear-gradient(60deg, transparent 0 21px, color-mix(in oklab, var(--line) 45%, transparent) 21px 22px),
+    repeating-linear-gradient(-60deg, transparent 0 21px, color-mix(in oklab, var(--line) 45%, transparent) 21px 22px),
+    var(--raised);
+}
 .band-title { position: relative; width: 100%; padding: 0 20px 18px; }
 .route-name { font-size: 36px; line-height: 0.95; overflow-wrap: anywhere; }
 .route-name a { display: block; padding: 6px 0; text-decoration: none; }
