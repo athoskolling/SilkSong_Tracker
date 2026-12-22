@@ -1,5 +1,5 @@
-/* components.css: the pieces of the Region page (docs/DESIGN.md section 5).
-   Colors come only from the tokens in base.css. Sizes are read from docs/design/mockups. */
+/* components.css: the pieces every page shares (docs/DESIGN.md sections 5 and 6). Colors come only from the
+   tokens in base.css. An element with data-world carries its own colours, and so does everything inside it. */
 
 /* ------------------------------------------------------------ sample banner */
 
@@ -7,10 +7,10 @@
   position: relative;
   z-index: 20;
   padding: 6px 16px;
-  background: var(--ember);
-  color: var(--night);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--lost);
+  color: var(--deep);
+  font-size: 16px;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -18,7 +18,7 @@
 
 .page { position: relative; overflow-x: clip; }
 
-/* The header sits on top of the hero, so it is absolutely positioned inside .page. */
+/* The header sits on top of the picture, so it is absolutely positioned inside .page. */
 .site-header {
   position: absolute;
   top: 0;
@@ -26,91 +26,87 @@
   right: 0;
   z-index: 5;
 }
+/* Keeps the links readable over any picture. */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -40px;
+  background: linear-gradient(var(--deep), transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
 
 .site-header .frame {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 32px;
-  padding-top: 28px;
+  gap: 6px 30px;
+  padding-top: 18px;
 }
 
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 44px;
+  margin-right: auto;
   font-family: var(--font-display);
-  font-size: 24px;
-  color: var(--ivory);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
   text-decoration: none;
 }
+.logo-mark { width: 34px; height: 20px; flex: none; }
+.logo-mark .line { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.logo-mark .eye { fill: none; stroke: var(--light); stroke-width: 1.8; }
 
-.logo-mark { width: 30px; height: 18px; flex: none; }
-.logo-mark .line { fill: none; stroke: var(--ivory); stroke-width: 1.6; }
-.logo-mark .eye { fill: none; stroke: var(--silk); stroke-width: 1.4; }
-
-/* The button that opens the search box (js/search-box.js). 44px tall for a finger; the negative margin keeps
-   the header as tall as it was without it. */
+/* The button that opens the search box (js/search-box.js). Last in the row on a wide screen. */
 .search-open {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin: -6px 0 -6px auto;
-  padding: 0 14px;
-  border: 1.5px dashed var(--plate-border);
-  background: var(--scrim-side);
-  color: var(--ivory);
-  font-size: 15px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 17px;
   cursor: pointer;
 }
-/* On the narrowest phones the word would push the button to a line of its own; the icon stays, the name too. */
-@media (max-width: 374px) {
-  .site-header .frame { column-gap: 16px; }
-  .search-open { width: 44px; padding: 0; justify-content: center; }
-  .search-open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-.search-open:hover { border-color: var(--silk); color: var(--silk); }
-.search-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-
-/* Logo, search and six links do not fit one line on a tablet: the links take the line below. */
-@media (max-width: 900px) {
-  .site-nav { flex-basis: 100%; }
-}
+.search-open:hover { background: var(--light); color: var(--deep); }
+.search-open svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 .site-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 30px;
-  font-size: 15px;
+  gap: 0 26px;
+  font-size: 18px;
 }
-
 .site-nav a {
-  padding: 6px 0;
-  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   text-decoration: none;
+  box-shadow: inset 0 -3px 0 transparent;
 }
+.site-nav a[aria-current="page"] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--light); }
 
-.site-nav a[aria-current="page"] { border-bottom-color: var(--silk); }
-
-/* On a phone the links sit in a grid of three columns, so five links read 3 + 2 and six read 3 + 3 (Athos
-   asked for exactly that), instead of wrapping wherever the width runs out. The columns size to their
-   widest link and the links stay as wide as their text, so the current page's underline hugs the word.
-   The header is then two rows of links tall; the hero and message padding below leave room for it. */
-@media (max-width: 600px) {
-  .site-nav {
-    display: grid;
-    grid-template-columns: repeat(3, max-content);
-    justify-items: start;
-    gap: 8px 28px;
-  }
+@media (min-width: 1001px) {
+  .search-open { order: 1; }
 }
-
-/* The last link reads "Account" on a narrow screen (Athos, option A); " and backup" stays in the
-   accessible name because it is hidden visually, not removed. The switch is at 640px, not 600px:
-   with the full label the links stop fitting one row a little above 600px (P5-10 measured it). */
+@media (max-width: 1000px) {
+  .site-nav { flex-basis: 100%; }
+}
+/* " and backup" is a box of its own in the link; without this its first space is dropped. */
+.nav-extra { white-space: pre; }
+/* On a phone the six links read 3 + 3 (Athos asked for exactly that). */
 @media (max-width: 640px) {
+  .site-header .frame { padding-top: 10px; }
+  .logo { font-size: 26px; }
+  .site-nav { display: grid; grid-template-columns: repeat(3, max-content); gap: 0 28px; }
+  /* The last link reads "Account" on a narrow screen (Athos, option A); " and backup" stays in its name. */
   .nav-short .nav-extra {
     position: absolute;
     width: 1px;
@@ -118,812 +114,560 @@
     margin: -1px;
     overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
-
-/* --------------------------------------------------------------------- hero */
-
-.hero {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  min-height: 460px;
-  /* The top padding keeps the title clear of the header when the nav wraps on a phone. */
-  padding: 112px 0 84px;
-  background: linear-gradient(180deg, var(--lacquer), var(--night));
-  clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
+@media (max-width: 374px) {
+  .site-header .frame { column-gap: 12px; }
+  .search-open { width: 44px; padding: 0; justify-content: center; }
+  .search-open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
-@media (max-width: 600px) {
-  /* 168px clears the phone header: logo row plus two rows of links (measured, P5-17). */
-  .hero { min-height: 380px; padding-top: 168px; padding-bottom: 88px; }
+/* ------------------------------------------------- the top of a page: picture and title */
+
+main { position: relative; isolation: isolate; }
+
+/* The picture of a page that is not a Region. It sinks into the page's own ground. */
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 520px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 35%, transparent);
+  mask-image: linear-gradient(#000 35%, transparent);
+}
+.backdrop img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The title stands on the left, so the picture gives way there. */
+.backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, var(--ground) 8%, color-mix(in oklab, var(--ground) 80%, transparent) 38%, transparent 72%); }
+@media (max-width: 640px) {
+  .backdrop { height: 330px; }
+  .backdrop::after { background: linear-gradient(transparent 20%, color-mix(in oklab, var(--ground) 82%, transparent) 58%); }
+}
+
+.hero { position: relative; display: flex; align-items: flex-end; }
+.hero .frame { width: 100%; }
+.hero--page { min-height: 330px; padding: 130px 0 0; }
+.hero--region { min-height: min(68vh, 680px); padding: 200px 0 0; }
+.hero--locked { min-height: 420px; }
+@media (max-width: 1000px) { .hero--page { padding-top: 160px; } }
+@media (max-width: 640px) {
+  .hero--page { min-height: 0; padding-top: 190px; }
+  .hero--region { min-height: 480px; padding-top: 250px; }
 }
 
 .hero-img {
   position: absolute;
+  z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 40%;
   display: block;
 }
 
-.hero-shade {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, var(--scrim-strong), transparent 38%);
-}
-
-.hero-shade--title {
-  background:
-    linear-gradient(0deg, var(--scrim-mid), transparent 55%),
-    linear-gradient(90deg, var(--scrim-side), transparent 55%);
-}
-
-.hero .frame { width: 100%; }
-
-/* A band behind the text of a hero that has a picture (QA G2-2). It is a child of the text frame, so
-   it is exactly as tall as the text and follows it when the title wraps or the intro is long; a fixed
-   gradient from the hero's edge could not promise that. It runs wider than the frame so it has no
-   visible side edges (the page clips what overflows) and fades out above the text, so the picture
-   stays a picture in the upper part. The strengths are what a white picture needs for 3 to 1 under
-   the title and 4.5 to 1 under the crumb and intro, so the guarantee does not depend on the picture. */
-/* With the band in place, the old bottom and side darkening would only dim the picture twice. */
-.hero--picture .hero-shade--title { display: none; }
-.hero--picture .frame { isolation: isolate; }
-.hero--picture .frame::before {
+/* The ground rises behind the words, so they read over any picture. It is part of the text block, so it is as
+   tall as the text whatever the title's length; it runs past the frame and the page clips the rest. */
+.hero .frame::before {
   content: "";
   position: absolute;
   z-index: -1;
-  top: -112px;
-  bottom: -100px;
-  left: -100vw;
-  right: -100vw;
+  inset: -190px -100vw 0;
   pointer-events: none;
   background: linear-gradient(
-    180deg,
-    transparent 0,
-    color-mix(in srgb, var(--night) 24%, transparent) 40px,
-    var(--scrim-text-top) 112px,
-    var(--scrim-text-bottom) 100%
+    transparent,
+    color-mix(in oklab, var(--ground) 62%, transparent) 190px,
+    color-mix(in oklab, var(--ground) 86%, transparent) 70%,
+    var(--ground)
   );
 }
+/* On a page without its own picture the backdrop fades by itself; only the words need help. */
+.hero--page .frame::before { content: none; }
 
-.crumb { font-size: 15px; }
+.crumb { display: inline-flex; align-items: center; min-height: 44px; }
 
 .hero-title {
-  margin-top: 10px;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(52px, 8vw, 100px);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  color: var(--ivory);
+  font-size: clamp(56px, 9vw, 128px);
+  line-height: 0.86;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
+.hero--page .hero-title { font-size: clamp(52px, 7vw, 96px); }
+.hero-intro { margin-top: 18px; max-width: 54ch; font-size: 21px; line-height: 1.45; }
+@media (max-width: 640px) { .hero-intro { margin-top: 12px; font-size: 19px; } }
 
-.hero--locked .hero-title { color: var(--ash); }
+/* ------------------------------------------------------------------- layout */
 
-@media (max-width: 600px) {
-  .hero-title { font-size: clamp(48px, 14vw, 64px); }
-}
-
-.hero-intro {
-  margin-top: 14px;
-  max-width: 46ch;
-  font-size: 18px;
-  line-height: 1.5;
-  color: var(--ivory);
-}
-
-/* ---------------------------------------------------------------- the thread */
-
-.content {
-  position: relative;
-  padding-top: 56px;
-  padding-bottom: 96px;
-}
-
-@media (max-width: 600px) {
-  .content { padding-top: 40px; padding-bottom: 72px; }
-}
-
-/* The start thread: drawn once on load from the hero down to the first entry. */
-.start-thread {
-  position: absolute;
-  left: 7px;
-  top: -76px;
-  height: 144px;
-  width: 0;
-  border-left: 2px solid var(--silk);
-  transform-origin: top;
-  animation: draw 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
-}
-
-.start-thread.is-dashed {
-  border-left-style: dashed;
-  border-left-color: var(--thread);
-}
-
-@media (max-width: 600px) {
-  .start-thread { height: 130px; }
-}
-
-/* With no entry list to lead into (hidden entries, no entries) the thread has nowhere to go. */
-.content:has(.layout--side-only) .start-thread { display: none; }
-
-@keyframes draw {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
+.content { padding-top: 56px; padding-bottom: 96px; }
+@media (max-width: 640px) { .content { padding-top: 36px; padding-bottom: 72px; } }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 56px 72px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 48px 88px;
   align-items: start;
 }
-
-/* When only the side plate exists (hidden entries, no entries) it stays one narrow column. */
-.layout--side-only { grid-template-columns: minmax(0, 280px); }
-
+/* The side is always on the right, also where it comes first in the document. */
+.layout > .side, .layout > .plate { grid-column: 2; grid-row: 1; }
+.layout > .main-column { grid-column: 1; grid-row: 1; }
+.layout--side-only { grid-template-columns: minmax(0, 480px); }
+.layout--side-only > .plate { grid-column: 1; }
+@media (min-width: 901px) { .layout > .side { position: sticky; top: 32px; } }
 @media (max-width: 900px) {
-  .layout, .layout--side-only { grid-template-columns: minmax(0, 1fr); gap: 40px 0; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout > .side, .layout > .plate, .layout > .main-column { grid-column: 1; grid-row: auto; }
 }
+.side { display: flex; flex-direction: column; gap: 22px; }
 
-.entries, .chain {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+.list-heading { margin-bottom: 28px; font-size: 38px; }
+.list-heading--spaced { margin-top: 64px; }
 
-.list-heading--spaced { margin-top: 56px; }
+/* ------------------------------------------------------------------- the mark */
 
-.list-heading {
-  margin-bottom: 28px;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 26px;
-  line-height: 1.1;
-}
-
-/* One entry row. The rail holds the mark; the thread segment runs from this mark down to the next. */
-.entry {
+/* An entry's picture on a plate: round for a Collectible, square for a Task. Hollow and grey while something is
+   missing, in colour when it can be done, on a lit plate with a tick when it is done. */
+.mark {
   position: relative;
-  display: flex;
-  gap: 20px;
-  padding-bottom: 36px;
-}
-
-.entry:last-child { padding-bottom: 0; }
-
-.entry-rail {
-  position: relative;
+  display: grid;
+  place-items: center;
   flex: none;
-  width: 16px;
-  margin-top: 4px;
+  width: var(--medal);
+  height: var(--medal);
+  background: var(--hung);
+  box-shadow: inset 0 0 0 2px var(--edge);
+  transition: background-color 0.2s, box-shadow 0.2s;
 }
+.mark--bead { border-radius: 50%; }
+.mark--knot { border-radius: 14px; }
 
-/* The "next on the route" plate has 18px of padding, so the mark drops by the same amount. */
-.entry--next .entry-rail { margin-top: 22px; }
+/* 256px pictures drawn on a 64px grid: 64 and 128 keep every pixel whole. */
+.entry-icon { display: block; width: 64px; height: 64px; image-rendering: pixelated; transition: filter 0.2s; }
+@media (max-width: 700px) { .mark .entry-icon { width: 48px; height: 48px; } }
 
+.mark-box {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  transition: background-color 0.2s, transform 0.2s;
+}
+.mark--knot .mark-box { border-radius: 6px; }
+.mark-box svg { width: 16px; height: 16px; fill: none; stroke: transparent; stroke-width: 2.4; }
+
+.mark.is-blocked { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+.mark.is-blocked .entry-icon { filter: grayscale(1) contrast(0.55); }
+.mark.is-blocked .mark-box { box-shadow: inset 0 0 0 2px var(--edge); }
+.mark.is-next { box-shadow: inset 0 0 0 3px var(--light), 0 0 0 7px color-mix(in oklab, var(--light) 28%, transparent); }
+.mark.is-done { background: color-mix(in oklab, var(--light) 62%, var(--ground)); box-shadow: inset 0 0 0 2px var(--light); }
+.mark.is-done .mark-box { background: var(--light); box-shadow: 0 0 0 3px var(--ground); }
+.mark.is-done .mark-box svg { stroke: var(--deep); }
+
+/* Entries still hidden, or a Region that is still shut: an empty plate. */
+.mark--hidden { width: 44px; height: 44px; margin: 0 calc((var(--medal) - 44px) / 2); background: transparent; box-shadow: inset 0 0 0 2px var(--line); }
+
+.entry-mark { position: relative; display: block; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.entry-mark:has(.mark--knot) { border-radius: 16px; }
+.entry-mark:hover .mark:not(.is-done) { box-shadow: inset 0 0 0 3px var(--light); }
+.entry-mark:hover .mark-box { transform: scale(1.15); }
+.entry-mark:active .mark { transform: scale(0.95); }
+.entry-mark:focus-visible { outline-offset: 5px; }
+
+/* Where the box is not a control (a list that only names things) there is nothing to tick. */
+.holding-item .mark-box, .now-picture .mark-box, .goal-plate .mark-box, .side > .mark-box, .rail-section .mark-box, .tk-next-head .mark-box,
+.chain .mark:not(.is-done) .mark-box { display: none; }
+
+/* -------------------------------------------------------------- rows on the thread */
+
+.entries { margin: 0; padding: 0; list-style: none; }
+
+.entry { position: relative; display: flex; gap: 28px; padding-bottom: 44px; scroll-margin-top: 48px; }
+.entry:last-child { padding-bottom: 0; }
+.entry-rail { position: relative; flex: none; width: var(--medal); }
+.entry-body { flex: 1 1 auto; min-width: 0; padding-top: 6px; }
+@media (max-width: 700px) { .entry { gap: 18px; padding-bottom: 36px; } .entry-body { padding-top: 0; } }
+
+/* The thread hangs from each mark down to the next: solid light where the player has been. */
 .entry-thread {
   position: absolute;
-  left: 7px;
-  top: 8px;
-  bottom: -48px;
-  width: 0;
-  border-left: 2px solid var(--thread);
+  left: calc(50% - 1px);
+  top: var(--medal);
+  bottom: -44px;
+  border-left: 2px solid var(--line);
 }
-
-.entry-thread.is-clear { border-left-color: var(--silk); }
+@media (max-width: 700px) { .entry-thread { bottom: -36px; } }
+.entry-thread.is-clear { border-left-color: var(--light); }
 .entry-thread.is-blocked { border-left-style: dashed; }
 .entry:last-child .entry-thread { display: none; }
 
-/* Bead (Collectible) and knot (Task). The 5px night ring makes the thread look as if it passes through. */
-.mark {
-  display: block;
-  border: 2px solid var(--ivory);
-  background: var(--night);
-  box-shadow: 0 0 0 5px var(--night);
-  transition: background-color 0.15s, border-color 0.15s;
-}
+.entry-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 20px; }
+.entry-name { font-family: var(--font-display); font-size: 31px; font-weight: 500; line-height: 1.05; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .entry-name { font-size: 27px; } }
+.entry-step { font-size: 16px; color: var(--soft); }
 
-.mark--bead { width: 16px; height: 16px; border-radius: 50%; }
-.mark--knot { width: 12px; height: 12px; border-radius: 1px; transform: rotate(45deg); }
+.entry-meta { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 4px; font-size: 16px; color: var(--soft); }
+.entry-meta .flag-next, .entry-meta .flag-goal, .entry-meta .flag-done { color: var(--light); font-weight: 700; }
+.entry-meta .flag-missable { color: var(--lost); font-weight: 700; }
 
-.mark.is-blocked { border: 2px dashed var(--ash); }
-.mark.is-next { border-color: var(--silk); box-shadow: 0 0 0 5px var(--night), 0 0 0 7px var(--silk); }
-.mark.is-done { background: var(--bronze); border: 2px solid var(--bronze); box-shadow: 0 0 0 5px var(--night); }
+/* Links inside a line of small text: padding with an equal negative margin makes them easy to hit without
+   moving the line. position: relative keeps them above the text that follows. */
+.source-link, .region-link { position: relative; display: inline-block; padding: 12px 8px; margin: -12px -8px; color: var(--soft); }
+.region-link { color: var(--ink); }
+.source-link:hover, .region-link:hover { color: var(--light); }
 
-/* A mark on a Locked Region's missing list is not a button, so it sits directly on the rail. */
-.mark--static { position: absolute; left: 0; top: 0; }
-.mark--knot.mark--static { left: 2px; top: 2px; }
-.mark--region { border: 2px dashed var(--thread); }
+.entry-how { margin-top: 10px; max-width: 64ch; }
+.entry-needs { margin-top: 8px; max-width: 64ch; font-size: 17px; color: var(--soft); }
+.entry-needs.is-missing { color: var(--ink); font-weight: 500; }
+.entry-actions { margin-top: 6px; }
 
-/* The 44 x 44px hit area around the 16px mark (DESIGN.md section 5). */
-.entry-mark {
-  position: absolute;
-  left: -14px;
-  top: -14px;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
+/* Done steps back: the picture is lit, the words are quiet. */
+.entry.is-done .entry-how, .entry.is-done .entry-needs { color: var(--soft); }
 
-.entry-mark:hover .mark:not(.is-done) { border-color: var(--silk); }
+/* Next on the route: the one row that lies on a lit surface. */
+.entry--next .entry-body { margin: -10px 0 0 -8px; padding: 18px 26px 18px; background: var(--lit); border-radius: 6px; }
+@media (max-width: 700px) { .entry--next .entry-body { padding: 14px 16px; } }
 
-/* The focus ring goes around the mark, not around the 44px hit area. On a phone the hit area starts
-   2px from the screen edge, so a ring drawn at its edge (2px line + 3px offset) lost its left side.
-   Around the 16px mark the ring starts 11px from the edge, and the thread stays where it was. */
-.entry-mark:focus-visible { outline: none; }
-.entry-mark:focus-visible .mark { outline: 2px solid var(--silk); outline-offset: 3px; }
-/* The "next" mark already wears a silk ring 5 to 7px out; the focus ring sits just outside it. */
-.entry-mark:focus-visible .mark.is-next { outline-offset: 9px; }
+.entry-note { max-width: 60ch; padding-top: 6px; color: var(--soft); }
+.entry--hidden { align-items: center; }
+.entry--hidden .entry-body { padding-top: 0; }
+.entry--hidden .entry-note { padding-top: 0; }
 
-.entry-body { flex: 1 1 auto; min-width: 0; }
+.entry-state { margin-top: 6px; color: var(--light); font-weight: 700; }
+.entry-state.is-missing { color: var(--ink); font-weight: 500; }
+.entry-link { margin-top: 6px; }
 
-.entry--next .entry-body {
-  padding: 18px 22px;
-  border: 1.5px dashed var(--next-border);
-  background: var(--next-fill);
-}
+/* "Choice point": the row before a step that closes an Ending for good. */
+.entry--choice { display: block; margin: 0 0 44px calc(var(--medal) + 20px); padding: 18px 26px; background: color-mix(in oklab, var(--lost) 20%, var(--ground)); border-radius: 6px; }
+@media (max-width: 700px) { .entry--choice { margin-left: 0; } }
+.choice-label { font-family: var(--font-display); font-size: 26px; line-height: 1.1; color: var(--lost); }
+.choice-text { margin-top: 6px; max-width: 60ch; }
+.choice-text--plate { padding: 12px 18px; background: color-mix(in oklab, var(--lost) 22%, var(--ground)); border-radius: 6px; }
 
-.entry-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 16px;
-}
-
-.entry-name { font-size: 19px; font-weight: 600; line-height: 1.3; color: var(--ivory); overflow-wrap: anywhere; }
-.entry.is-done .entry-name { color: var(--ash); }
-
-.entry-step { font-size: 13px; color: var(--ash); }
-
-.entry-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--ash);
-}
-
-.entry-meta .flag-next { color: var(--silk); font-weight: 500; }
-.entry-meta .flag-missable { color: var(--ember); }
-
-/* "Source" link. The visible text stays small; padding with an equal negative margin grows the
-   hit area to about 44px without moving the line. position: relative keeps it above the text
-   blocks that follow it, which would otherwise swallow the clicks on the padding. */
-.entry-meta .source-link {
-  position: relative;
-  display: inline-block;
-  padding: 15px 6px;
-  margin: -15px -6px;
-  color: var(--ash);
-  line-height: 1.2;
-}
-.entry-meta .source-link:hover { color: var(--silk); }
-
-.entry-how { margin-top: 10px; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--ash); }
-
-.entry-needs { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--ash); }
-.entry-needs.is-missing { color: var(--silk); }
-
-/* Locked Region list: plain statements, no buttons. */
-.chain .entry-name + .entry-meta { margin-top: 4px; }
-.chain .entry-state { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--ash); }
-.chain .entry-state.is-missing { color: var(--silk); }
-.chain .entry-link { margin-top: 10px; font-size: 15px; }
-.chain .entry-note { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ash); }
-.chain .entry-region .entry-name { color: var(--ash); }
-
-/* ------------------------------------------------------------------- plates */
+/* ------------------------------------------------------------------- plates and words */
 
 .plate {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 28px;
-  border: 1.5px dashed var(--plate-border);
-  background: linear-gradient(180deg, var(--plate-top), var(--plate-bottom));
+  gap: 18px;
+  padding: 30px 32px 32px;
+  background: var(--raised);
+  border-radius: 6px;
 }
+@media (max-width: 640px) { .plate { padding: 24px 20px; } }
 
-.plate-heading {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 26px;
-  line-height: 1.1;
-}
+.plate-heading { font-size: 34px; }
+.plate-subheading { font-size: 28px; }
+.section-heading { font-size: 34px; }
+.section-heading--big { font-size: 44px; }
+.plate-text, .section-intro { max-width: 62ch; color: var(--soft); }
+.plate-help { max-width: 62ch; font-size: 16px; color: var(--soft); }
 
-.plate-text { font-size: 15px; line-height: 1.6; color: var(--ash); }
-.plate-help { font-size: 14px; line-height: 1.6; color: var(--ash); }
+.link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; }
+.link-row a { display: inline-flex; align-items: center; min-height: 44px; }
+.link-row .source-link { padding: 0; margin: 0; }
 
-.plate--counts { gap: 28px; }
+/* Pages that only say something (errors, dead ends). */
+.main-plain { padding-top: 250px; padding-bottom: 120px; }
+.message { display: flex; flex-direction: column; gap: 14px; }
+.message-title { font-size: clamp(48px, 7vw, 88px); line-height: 0.95; }
+.message-text { max-width: 60ch; font-size: 21px; }
 
-.message { max-width: 60ch; }
+/* ------------------------------------------------------------- counts and bars */
 
-/* Pages with no hero (errors) start below the absolutely positioned header. */
-.main-plain { padding-top: 140px; padding-bottom: 96px; }
-@media (max-width: 600px) {
-  .main-plain { padding-top: 184px; }
-}
-.message .plate-text a { color: var(--ivory); }
+.count-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.count-value { font-weight: 700; }
+.bar { height: 8px; margin-top: 8px; border-radius: 4px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.bar-fill { height: 100%; background: var(--light); }
+.count-block--tasks .bar-fill { background: var(--soft); }
+.count-block.is-complete .count-value { color: var(--light); }
 
-/* --------------------------------------------- needle-and-thread progress bar */
+/* ------------------------------------------------------------------ controls */
 
-.count-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 15px;
-}
-
-.count-row--tasks { color: var(--ash); }
-.count-row--collectibles .count-value { color: var(--bronze); font-weight: 600; }
-
-.bar { position: relative; height: 18px; margin-top: 8px; }
-
-.bar-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 8px;
-  border-top: 2px dashed var(--track);
-}
-
-.bar-fill { position: absolute; left: 0; top: 8px; border-top: 2px solid var(--silk); }
-
-.bar-needle { position: absolute; top: 0; width: 28px; height: 18px; }
-.bar-needle .line { fill: none; stroke: var(--ivory); stroke-width: 1.6; }
-.bar-needle .eye { fill: var(--lacquer); stroke: var(--silk); stroke-width: 1.4; }
-
-.bar--tasks .bar-fill { border-top-color: var(--ash); }
-.bar--tasks .bar-needle .line { stroke: var(--ash); }
-.bar--tasks .bar-needle .eye { stroke: var(--ash); }
-
-/* ------------------------------------------------------------------ toggles */
-
-.toggles { display: flex; flex-direction: column; gap: 4px; }
+.toggles { display: flex; flex-direction: column; }
 
 /* A real checkbox drawn as a switch. The input is hidden but stays focusable and announced. */
-.switch {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 44px;
-  cursor: pointer;
-  font-size: 15px;
-}
-
-.switch-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-}
-
+.switch { position: relative; display: flex; align-items: center; gap: 14px; min-height: 48px; cursor: pointer; }
+.switch-input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
 .switch-track {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 20px;
-  border-radius: 20px;
-  background: var(--switch-off);
+  width: 46px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 2px var(--edge);
   transition: background-color 0.15s;
 }
-
 .switch-track::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 5px;
+  left: 5px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--ivory);
-  transition: left 0.15s, background-color 0.15s;
+  background: var(--ink);
+  transition: translate 0.15s, background-color 0.15s;
 }
+.switch-input:checked + .switch-track { background: var(--light); box-shadow: none; }
+.switch-input:checked + .switch-track::after { translate: 20px; background: var(--deep); }
+.switch-input:focus-visible + .switch-track { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-.switch-input:checked + .switch-track { background: var(--silk); }
-.switch-input:checked + .switch-track::after { left: 18px; background: var(--night); }
-.switch-input:focus-visible + .switch-track { outline: 2px solid var(--silk); outline-offset: 3px; }
-
-/* ------------------------------------------------------------ account page */
-
-/* A shorter hero for pages with no Region picture (Account, Route, Home). Same gradient, same slanted edge.
-   The bottom padding is deliberate: the start thread begins 76px above the hero's bottom edge, so the
-   last line of the intro must end above that, or the thread runs over it (seen at 390px, where the
-   intro wraps to a second line). */
-.hero--short { min-height: 330px; padding-bottom: 88px; }
-.hero--short .hero-title { font-size: clamp(40px, 6.4vw, 84px); }
-.hero--short .hero-intro { max-width: 56ch; }
-
-/* Home: a taller hero for the two-line title. */
-.hero--home { min-height: 430px; }
-.hero--home .hero-title { font-size: clamp(40px, 6vw, 76px); line-height: 1; }
-.hero--home .hero-intro { max-width: 50ch; }
-
-@media (max-width: 600px) {
-  .hero--short { min-height: 300px; padding-top: 168px; padding-bottom: 88px; }
-  .hero--short .hero-title { font-size: clamp(40px, 12vw, 56px); }
-  .hero--home { min-height: 400px; }
-  .hero--home .hero-title { font-size: clamp(36px, 11vw, 48px); }
-}
-
-/* The start thread of a page whose first plate sits right under it: it stops short of the plate. */
-.start-thread--short { height: 128px; }
-@media (max-width: 600px) {
-  .start-thread--short { height: 112px; }
-}
-
-.account-column {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  max-width: 688px;
-}
-
-.plate-section--rule {
-  padding-top: 24px;
-  border-top: 1px dashed var(--track);
-}
-
-.button-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
+.button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  padding: 0 24px;
-  border: 1.5px solid transparent;
+  min-height: 50px;
+  padding: 6px 26px;
+  border: 0;
+  border-radius: 4px;
   background: none;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
 }
-
-.button--primary { background: var(--ivory); color: var(--night); }
-.button--primary:hover:not(:disabled) { background: var(--bronze); }
-
-.button--secondary {
-  border-color: color-mix(in srgb, var(--ivory) 60%, transparent);
-  color: var(--ivory);
-}
-.button--secondary:hover:not(:disabled) { border-color: var(--silk); color: var(--silk); }
-
+.button--primary, a.button--primary { background: var(--light); color: var(--deep); }
+.button--primary:hover:not(:disabled) { background: var(--ink); color: var(--deep); }
+.button--secondary { box-shadow: inset 0 0 0 2px var(--edge); color: var(--ink); }
+.button--secondary:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--light); color: var(--light); }
 .button:disabled { opacity: 0.5; cursor: default; }
+.button--small { min-height: 44px; padding: 4px 18px; font-size: 17px; }
 
-.field-label { display: block; font-size: 15px; font-weight: 500; }
-
+.field-label { display: block; font-weight: 700; }
 .field-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
-
 .field-input {
   flex: 1 1 240px;
   min-width: 0;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1.5px solid color-mix(in srgb, var(--ivory) 40%, transparent);
-  background: var(--night);
-  color: var(--ivory);
+  min-height: 50px;
+  padding: 0 16px;
+  border: 2px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--ink);
+  color-scheme: dark; /* the browser's own clear button, in a light color */
   font: inherit;
 }
-.field-input::placeholder { color: var(--ash); opacity: 1; }
-
-.account-line {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-.account-dot {
-  flex: none;
-  margin-top: 6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--bronze);
-}
-
-/* "Progress combined": the same stitched look as the Next on the route plate. */
-.callout {
-  padding: 18px 22px;
-  border: 1.5px dashed var(--next-border);
-  background: var(--next-fill);
-}
-.callout-title { font-size: 14px; font-weight: 500; color: var(--silk); }
-.callout-text { margin-top: 8px; font-size: 15px; line-height: 1.6; }
+.field-input::placeholder { color: var(--soft); opacity: 1; }
 
 /* Sign-in answers (errors and "link sent"). Lives outside the plate so a re-render never wipes it. */
-.form-message { min-height: 1.5em; font-size: 15px; line-height: 1.6; color: var(--ash); }
-.form-message.is-error { color: var(--silk); }
+.form-message { min-height: 1.5em; color: var(--soft); }
+.form-message.is-error { color: var(--lost); }
 
-/* --------------------------------------------------------------- shared bits */
+.account-column { display: flex; flex-direction: column; gap: 24px; max-width: 760px; }
+.plate-section--rule { padding-top: 20px; border-top: 1px solid var(--line); }
+.account-line { display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere; }
+.account-dot { flex: none; margin-top: 8px; width: 12px; height: 12px; border-radius: 50%; background: var(--light); }
 
-.plate-subheading {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 22px;
-  line-height: 1.1;
-}
+.callout { padding: 20px 24px; background: var(--lit); border-radius: 6px; }
+.callout-title { font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
+.callout-text { margin-top: 6px; }
 
-.section-heading {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 26px;
-  line-height: 1.1;
-}
-.section-heading--big { font-size: clamp(30px, 4vw, 40px); }
-
-.section-intro { margin-top: 10px; max-width: 56ch; font-size: 15px; line-height: 1.6; color: var(--ash); }
-.section-intro--wide { margin-top: 12px; max-width: 62ch; font-size: 16px; }
-
-.bar--complete .bar-fill { border-top-color: var(--bronze); }
-
-/* "Holding you up": used on Home and in the Route rail. The mark is hollow, not dashed: a blocker
-   is something the player can do now. */
-.holding-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.holding-item { display: flex; gap: 16px; align-items: flex-start; }
-.holding-mark { flex: none; margin-top: 7px; background: transparent; box-shadow: none; }
-/* A knot is 12px and a bead 16px; the margins keep the names on one line. */
-.holding-mark.mark--knot { margin: 9px 2px 0; }
-.holding-name { font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.holding-text { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--ash); }
+/* "Holding you up", on Home and on the Route. */
+.holding-list { display: flex; flex-direction: column; gap: 22px; margin: 22px 0 0; padding: 0; list-style: none; }
+.holding-item { --medal: 72px; display: flex; gap: 20px; align-items: flex-start; }
+.holding-name { font-family: var(--font-display); font-size: 27px; line-height: 1.05; overflow-wrap: anywhere; }
+.holding-text { margin-top: 2px; max-width: 58ch; font-size: 17px; color: var(--soft); }
 .holding-empty { margin-top: 20px; }
-.holding-more { margin-top: 18px; font-size: 15px; }
 
-/* ---------------------------------------------------------------------- home */
+/* ---------------------------------------------------------------------- home: what comes next */
 
-.layout--home { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 40px 72px; }
+.now { padding: 104px 0 34px; }
+.now-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 28px 44px; align-items: start; }
+.now-picture { --medal: 208px; }
+.now-picture .entry-icon { width: 128px; height: 128px; }
+.now-text > * + * { margin-top: 14px; }
+.now-text--wide { grid-column: span 2; }
+.now-welcome { max-width: 58ch; margin-bottom: 26px; font-size: 21px; line-height: 1.4; }
+.now-name { font-size: clamp(56px, 7vw, 104px); line-height: 0.88; overflow-wrap: anywhere; }
+.now-where { font-size: 21px; font-weight: 700; color: var(--light); }
+.now-how { max-width: 62ch; font-size: 19px; }
+.now-text > .button-row { margin-top: 22px; }
+.now-text > .link-row { margin-top: 6px; }
 
-@media (max-width: 900px) {
-  .layout--home { grid-template-columns: minmax(0, 1fr); }
+.totals { display: flex; flex-direction: column; gap: 14px; padding-top: 10px; text-align: right; }
+.total-count { display: block; font-variant-numeric: proportional-nums; letter-spacing: -0.03em; font-family: var(--font-display); font-size: 62px; line-height: 0.85; }
+.total-count span { font-size: 30px; letter-spacing: 0; word-spacing: 0.08em; }
+.total-label { color: var(--soft); }
+.total-label a { display: inline-block; padding: 10px 0; margin: -10px 0; }
+
+@media (max-width: 1000px) {
+  .now { padding-top: 150px; }
+  .now-grid { grid-template-columns: auto minmax(0, 1fr); gap: 28px 32px; }
+  .now-picture { --medal: 152px; }
+  .totals { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 14px 48px; text-align: left; }
+}
+@media (max-width: 640px) {
+  .now { padding: 178px 0 36px; }
+  .now-grid { grid-template-columns: minmax(0, 1fr); }
+  .now-picture { --medal: 152px; }
+  .now-picture .entry-icon { width: 128px; height: 128px; }
+  .totals { gap: 14px 30px; }
+  .total-count { font-size: 46px; }
+  .total-count span { font-size: 22px; }
 }
 
-.home-main { display: flex; flex-direction: column; gap: 48px; min-width: 0; }
+/* ---------------------------------------------------------------------- home: the arcade */
 
-/* The same stitched plate as the "next on the route" entry on the thread. */
-.next-plate {
-  padding: 26px 30px 28px;
-  border: 1.5px dashed var(--next-border);
-  background: var(--next-fill);
-}
-@media (max-width: 600px) {
-  .next-plate { padding: 22px 20px 24px; }
-}
+.regions { padding: 26px 0 56px; background: var(--deep); }
+.regions-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 28px; margin-bottom: 20px; }
+.regions-head .section-intro { max-width: none; }
 
-.next-label { font-size: 14px; font-weight: 500; color: var(--silk); }
-.next-name {
-  margin-top: 10px;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(28px, 4vw, 38px);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.next-meta { margin-top: 10px; }
-.next-how { margin-top: 14px; max-width: 60ch; font-size: 16px; line-height: 1.6; color: var(--ash); }
-.next-actions { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 18px; font-size: 15px; }
+.arcade { display: flex; gap: 5px; margin: 0; padding: 0 12px; list-style: none; }
+.arcade > li { display: flex; min-width: 0; }
+.window { position: relative; flex: 1; display: block; min-width: 0; color: var(--ink); text-decoration: none; }
+.window:hover { color: var(--ink); }
 
-.type-heading { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
-.type-list { margin: 0; font-size: 14px; line-height: 1.5; }
-.type-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px dashed var(--track); }
-.type-row dt { color: var(--ash); overflow-wrap: anywhere; }
-.type-row dd { margin: 0; flex: none; }
-
-.regions { margin-top: 80px; }
-@media (max-width: 600px) {
-  .regions { margin-top: 64px; }
-}
-
-.region-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
-  gap: 32px 28px;
-  margin: 36px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.region-grid > li { display: flex; min-width: 0; }
-
-.region-card {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  color: var(--ivory);
-  text-decoration: none;
-  border: 1.5px dashed var(--plate-border);
-  background: var(--lacquer);
-}
-a.region-card:hover { color: var(--ivory); border-color: var(--silk); }
-a.region-card:hover .card-name { color: var(--silk); }
-.region-card--next { border-color: var(--next-border); }
-.region-card--empty { border-color: var(--plate-border-faint); background: transparent; }
-
-.card-thumb {
-  position: relative;
-  height: 150px;
-  overflow: hidden;
-  clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%);
-}
-.card-thumb img {
+.window-glass {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 40%;
-  display: block;
+  overflow: hidden;
+  background: var(--well);
+  -webkit-mask: var(--lancet) top / 100% auto no-repeat;
+  mask: var(--lancet) top / 100% auto no-repeat;
+}
+.window-glass img { position: absolute; left: 50%; top: 0; translate: -50%; height: 100%; aspect-ratio: 16 / 9; max-width: none; object-fit: cover; filter: brightness(1.35) saturate(1.15); }
+/* What is not done yet stays in shadow, from the top down. */
+.window-shade { position: absolute; inset: 0 0 auto; background: color-mix(in oklab, var(--deep) 62%, transparent); overflow: hidden; }
+/* The line where the light has reached; clipped away when nothing is left in shadow. */
+.window-shade::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--light); }
+.window--available .window-shade::after { content: none; }
+/* Dark glass, held by its lead. */
+.window--locked .window-shade, .window--empty .window-shade { display: none; }
+.window--locked .window-glass, .window--empty .window-glass, [data-world="locked"] .band-glass {
+  background:
+    repeating-linear-gradient(60deg, transparent 0 21px, color-mix(in oklab, var(--line) 45%, transparent) 21px 22px),
+    repeating-linear-gradient(-60deg, transparent 0 21px, color-mix(in oklab, var(--line) 45%, transparent) 21px 22px),
+    var(--raised);
+}
+.is-lighting .window-shade { animation: light-up 1.1s cubic-bezier(0.3, 0, 0.1, 1) backwards; }
+@keyframes light-up { from { height: 100%; } }
+
+.window-name { display: block; font-family: var(--font-display); font-size: 34px; line-height: 0.95; overflow-wrap: anywhere; }
+.window-state, .window-detail { display: block; }
+
+/* Wide screens: 28 windows in one row. The one under the pointer or focus opens; left alone, the one the next
+   step is in stands open. */
+@media (min-width: 1001px) {
+  .arcade { height: 440px; }
+  .arcade > li { flex: 1 1 0; transition: flex-grow 0.35s cubic-bezier(0.3, 0, 0.1, 1); }
+  .arcade > li:is(:hover, :focus-within), .arcade:not(:hover, :focus-within) > .is-here { flex-grow: 8; }
+
+  /* The name runs down from under the arch, so it is in view before the windows are. */
+  .window-spine {
+    position: absolute;
+    inset: 44px 0 auto;
+    display: flex;
+    align-items: center;
+    writing-mode: vertical-rl;
+    padding: 6px 0 40px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 1;
+    white-space: nowrap;
+    text-shadow: 0 0 6px var(--deep), 0 0 2px var(--deep);
+    transition: opacity 0.2s;
+  }
+  .window--locked .window-spine, .window--empty .window-spine { color: var(--soft); }
+
+  .window-info {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 110px 20px 20px;
+    background: linear-gradient(transparent, var(--deep) 82%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .arcade > li:is(:hover, :focus-within) .window-info, .arcade:not(:hover, :focus-within) > .is-here .window-info { opacity: 1; transition-delay: 0.12s; }
+  .arcade > li:is(:hover, :focus-within) .window-spine, .arcade:not(:hover, :focus-within) > .is-here .window-spine { opacity: 0; }
+  .window-name { margin-bottom: 8px; }
+  .window:focus-visible { outline-offset: 2px; }
 }
 
-.card-body { display: flex; flex-direction: column; gap: 10px; padding: 18px 22px 24px; }
-
-.card-state { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ash); }
-
-.state-dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
-.state-dot--complete, .state-dot--visited { background: var(--bronze); }
-.state-dot--available { border: 2px solid var(--ivory); }
-.state-dot--locked { border: 2px dashed var(--ash); }
-
-.card-name {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 28px;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
+/* Narrower: a list, each row with its own small window. */
+@media (max-width: 1000px) {
+  .arcade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px 32px; max-width: var(--frame); margin: 0 auto; padding: 0 var(--gutter); }
+  .window { display: flex; align-items: center; gap: 20px; min-height: 124px; }
+  .window-glass { position: relative; inset: auto; flex: none; width: 76px; height: 116px; }
+  .window-spine { display: none; }
+  .window-info { min-width: 0; }
+  .window-name { font-size: 30px; }
+  .window-state, .window-detail { font-size: 16px; color: var(--soft); }
 }
-.region-card--locked .card-name, .region-card--empty .card-name { color: var(--ash); }
 
-.card-needs { font-size: 15px; line-height: 1.5; color: var(--silk); }
-.card-note { font-size: 14px; line-height: 1.5; color: var(--ash); }
-.card-next { font-size: 14px; font-weight: 500; color: var(--silk); }
+.home-rest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 56px 96px; padding-top: 72px; padding-bottom: 104px; }
+.home-main { display: flex; flex-direction: column; gap: 56px; min-width: 0; }
+.type-list { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+@media (max-width: 900px) { .home-rest { grid-template-columns: minmax(0, 1fr); padding-top: 52px; } }
 
-.count-block--card .count-row { font-size: 14px; }
-.count-block--card .count-row > span:first-child { color: var(--ash); }
-.count-block--card .bar { margin-top: 6px; }
+/* --------------------------------------------------------------------- bands: Route and Rosaries */
 
-/* --------------------------------------------------------------------- route */
+.route-controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 48px 88px; padding-top: 44px; padding-bottom: 72px; }
+.route-controls .toggles { margin: 14px 0 20px; }
+.route-controls .holding-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+@media (max-width: 900px) { .route-controls { grid-template-columns: minmax(0, 1fr); padding-bottom: 48px; } }
+.rail-jump { text-align: center; }
 
-.layout--route { grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); gap: 40px 72px; }
-/* The rail is first in the document (filters before the list) and sits on the right when there is room. */
-.layout--route > .route-rail { grid-column: 2; grid-row: 1; }
-.layout--route > .main-column { grid-column: 1; grid-row: 1; }
+.band { padding: 44px 0 56px; background: var(--ground); color: var(--ink); }
+.band-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px 72px; }
+/* The window stays in view while its rows go by, and is never taller than they are. */
+.band-window { position: sticky; top: 28px; display: flex; align-items: flex-end; height: min(400px, 100%); min-height: 250px; }
+.band-glass { position: absolute; inset: 0; overflow: hidden; background: var(--well); -webkit-mask: var(--lancet) top / 100% auto no-repeat; mask: var(--lancet) top / 100% auto no-repeat; }
+.band-glass img { width: 100%; height: 100%; object-fit: cover; filter: brightness(1.35) saturate(1.15); }
+.band-glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, var(--deep)); }
+.band-title { position: relative; width: 100%; padding: 0 20px 18px; }
+.route-name { font-size: 36px; line-height: 0.95; overflow-wrap: anywhere; }
+.route-name a { display: block; padding: 6px 0; text-decoration: none; }
+.route-name a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.route-meta { font-size: 17px; color: var(--soft); }
+.band-main { align-self: center; }
 
 @media (max-width: 900px) {
-  .layout--route { grid-template-columns: minmax(0, 1fr); }
-  .layout--route > .route-rail, .layout--route > .main-column { grid-column: 1; grid-row: auto; }
+  .band { padding-top: 0; }
+  .band-grid { grid-template-columns: minmax(0, 1fr); }
+  .band-side { margin: 0 calc(var(--gutter) * -1); }
+  .band-window { position: relative; top: 0; height: 170px; min-height: 0; }
+  .band-glass { -webkit-mask: none; mask: none; }
+  .band-glass::after { background: linear-gradient(transparent, var(--ground)); }
+  .band-title { padding: 0 var(--gutter) 6px; }
 }
 
-.plate--rail { gap: 26px; }
-.rail-section { display: flex; flex-direction: column; gap: 16px; }
-.rail-section .holding-list { gap: 14px; margin-top: 0; }
-.rail-section .holding-name { font-size: 16px; }
-
-/* A Region heading on the thread: a short tick across the line, the name, its steps and a link. */
-.route-head { position: relative; display: flex; gap: 20px; padding-bottom: 24px; }
-.route-head .entry-rail { margin-top: 0; }
-.route-head .entry-thread { top: 12px; bottom: -36px; }
-.route-head .entry-rail::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: 11px;
-  width: 24px;
-  height: 2px;
-  background: var(--thread);
-}
-
-.route-head-body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 20px;
-}
-.route-name {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 28px;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.route-name a {
-  color: var(--ivory);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
-}
-/* A comfortable touch target on phones and touch screens; the mouse does not need the extra height. */
-@media (max-width: 600px), (pointer: coarse) {
-  .route-name a { display: inline-flex; align-items: center; min-height: 44px; }
-}
-.route-name a:hover { color: var(--silk); text-decoration-thickness: 2px; }
-.route-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ash); }
-
-/* The thread runs on across groups: only the very last row of the Route ends it. */
-.route-group .entry:last-child { padding-bottom: 36px; }
-.route-group .entry:last-child .entry-thread { display: block; }
-.route-group.is-last .entry:last-child { padding-bottom: 0; }
-.route-group.is-last .entry:last-child .entry-thread { display: none; }
-
-/* After the list, level with the thread's marks, not a plate: it is a footnote to the whole Route. */
-.route-legend { margin-top: 44px; max-width: 62ch; }
-
-.entry--hidden .entry-thread { border-left-style: dashed; }
-.entry--hidden .entry-note { margin-top: 0; font-size: 15px; line-height: 1.6; color: var(--ash); }
-
-/* "Choice point": the row before a step that closes an Ending for good. Ember, like everything the player can
-   lose, plus the words, so it does not rest on color. */
-.entry--choice .entry-rail { margin-top: 22px; }
-.mark--choice { border-color: var(--ember); }
-.choice-plate {
-  padding: 18px 22px;
-  border: 1.5px dashed color-mix(in srgb, var(--ember) 70%, transparent);
-  background: color-mix(in srgb, var(--ember) 7%, transparent);
-}
-.choice-label { font-size: 14px; font-weight: 500; color: var(--ember); }
-.choice-text { margin-top: 8px; max-width: 58ch; font-size: 15px; line-height: 1.6; color: var(--ivory); }
-.choice-text--plate { padding-left: 14px; border-left: 2px dashed var(--ember); }
-
-.rail-jump { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-.totals-link { margin-top: 10px; font-size: 14px; }
-
-/* A link to a row (#entry-...) leaves some air above it instead of putting it against the window's edge. */
-.entry { scroll-margin-top: 96px; }
+.route-legend { padding-top: 44px; padding-bottom: 88px; font-size: 16px; color: var(--soft); }
 
 /* ----------------------------------------------------------------- endings */
 
-/* The Endings page reuses the Route's Region headings (.route-group); only the words under a name are its own. */
-.ending-state { font-weight: 500; }
-.ending-state--reached { color: var(--bronze); }
-.ending-state--closed { color: var(--ember); }
-.ending-warning { flex-basis: 100%; margin-top: 6px; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--ivory); }
-.ending-source { flex-basis: 100%; }
+.ending + .ending { margin-top: 72px; }
+.ending-name { font-size: clamp(38px, 5vw, 56px); overflow-wrap: anywhere; }
+.ending-state { margin-top: 8px; font-size: 20px; font-weight: 700; color: var(--soft); }
+.ending-state--reached { color: var(--light); }
+.ending-state--closed { color: var(--lost); }
+.ending-warning { margin-top: 6px; max-width: 62ch; }
+.ending .entries { margin: 26px 0 14px; }
 
 /* ------------------------------------------------------------------ search */
 
 /* A native <dialog>: the browser keeps focus inside, closes on Escape and gives focus back to the button. */
 .search {
-  width: min(720px, calc(100vw - 32px));
+  --medal: 64px;
+  width: min(780px, calc(100vw - 32px));
   max-width: none;
   max-height: calc(100dvh - 96px);
   margin: 48px auto auto;
   padding: 0;
-  border: 1.5px dashed var(--plate-border);
-  background: var(--lacquer);
-  color: var(--ivory);
+  border: 0;
+  border-radius: 8px;
+  background: var(--ground);
+  color: var(--ink);
 }
+.search .mark .entry-icon { width: 48px; height: 48px; }
 .search[open] { display: flex; flex-direction: column; }
-.search::backdrop { background: var(--scrim-mid); }
+.search::backdrop { background: rgb(0 0 0 / 0.72); }
 body:has(.search[open]) { overflow: hidden; } /* the page underneath does not scroll along */
 
 .search-head {
@@ -932,137 +676,56 @@ body:has(.search[open]) { overflow: hidden; } /* the page underneath does not sc
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 16px;
-  padding: 12px 24px 16px;
-  border-bottom: 1.5px dashed var(--track);
+  padding: 14px 28px 16px;
+  background: var(--raised);
 }
 .search-head > .field-input, .search-head > .search-status { grid-column: 1 / -1; }
-.search-head > :nth-child(4) { grid-column: 1 / -1; justify-self: start; }
-.search-head .field-input { width: 100%; font-size: 16px; } /* 16px: a phone zooms into anything smaller */
-.search-head .field-input { color-scheme: dark; } /* the browser's own clear button, in a light color */
-.search-status { min-height: 1.6em; }
+.search-head > .switch { grid-column: 1 / -1; justify-self: start; }
+.search-head .field-label { font-family: var(--font-display); font-size: 28px; font-weight: 500; }
+.search-head .field-input { width: 100%; font-size: 20px; }
+.search-status { min-height: 1.5em; }
 
 .search-results { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.search-results > * { margin: 0; padding: 24px; }
-/* The mark's ring would punch dark circles in the lighter box, so this box gets the page's own color. */
-.search-results { background: var(--night); }
-.search-regions { display: flex; flex-wrap: wrap; gap: 0 24px; padding-block: 12px; list-style: none; }
+.search-results > * { margin: 0; padding: 28px; }
+.search-regions { display: flex; flex-wrap: wrap; gap: 0 28px; padding-block: 14px; list-style: none; }
 .search-regions + .entries { padding-top: 12px; }
-.search-regions a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-size: 22px; }
+.search-regions a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-size: 27px; }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .search { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); margin-top: 8px; }
-  .search-head { padding: 8px 16px 12px; }
+  .search-head { padding: 10px 16px 12px; }
   .search-results > * { padding-inline: 16px; }
 }
-@media print { .search-open { display: none; } }
-
-/* ----------------------------------------------------------------- backdrop */
-
-/* A faint, blurred, darkened picture behind every page (DESIGN.md section 9; built in js/render.js,
-   setBackdrop). Region pages use the Region's own hero picture; the other pages share one. One strength
-   for all: tokens only, no color is written here.
-   - It is a second <img> of the same file as the hero on a Region page, so the browser downloads it once.
-   - Darkened with `opacity`, not an overlay: the page behind is --night, so 0.25 is exactly "25 percent
-     picture, 75 percent --night" (Athos, 2026-10-21: the 8 percent of the screenshot era hid the artwork;
-     the pictures are now our own dark SVGs). Measured with the text hidden and the lightest pixel under every
-     text box on all pages at 1280 and 390 px: lowest contrast 4.72 to 1, so 0.25 with a 3px blur holds 4.5 to 1.
-     0.4 fails on several pages. Re-measure before raising it again.
-   - position: absolute inside <main>, so it scrolls with the page: no parallax, nothing for
-     prefers-reduced-motion to switch off. z-index -1 inside <main>'s own stacking context puts it above
-     the page background and below the hero, thread and plates.
-   - A vertical mask fades it out toward the bottom, so the end of a long list and the footer sit on
-     plain --night. The <img> is 48px larger on every side so the blur has no soft border; the layer
-     clips it, so the page never grows sideways. */
-.has-backdrop { position: relative; isolation: isolate; }
-
-.backdrop {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: min(100%, 1100px);
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 35%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0, #000 35%, transparent 100%);
-}
-
-.backdrop img {
-  position: absolute;
-  inset: -48px;
-  width: calc(100% + 96px);
-  height: calc(100% + 96px);
-  object-fit: cover;
-  opacity: 0.25;
-  filter: blur(3px);
-}
-
-/* The banner at the top of a page (not a hero that has its own picture) is see-through while a backdrop is on, so
-   the picture shows behind the title too and not only below the slanted edge. The title is large ivory text. It
-   was measured over the picture (see above). */
-.has-backdrop .hero:not(.hero--picture) {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--lacquer) 40%, transparent), color-mix(in srgb, var(--night) 40%, transparent));
-}
-
-/* Anyone who asked for more contrast, a forced palette or paper gets the plain page. */
-@media (prefers-contrast: more), (forced-colors: active), print {
-  .backdrop { display: none; }
-}
-
-/* ---------------------------------------------------------------- entry icons */
-
-/* The pixel-art icon before an entry's name (js/icons.js). The picture is 256 px drawn on a 64 px grid and shown at
-   64 px, so every grid pixel is exactly one screen pixel and stays sharp. */
-.entry-icon {
-  display: inline-block;
-  width: 64px;
-  height: 64px;
-  margin-right: 12px;
-  vertical-align: middle;
-  image-rendering: pixelated;
-}
-.entry.is-done .entry-icon { opacity: 0.6; }
 
 /* ------------------------------------------------------------ next region */
 
-/* The foot of a Region page: one wide dashed plate that is a link to the next Region in the guide's order. */
-.region-next { margin: 56px 0 24px; }
-.region-next-link {
-  display: flex;
-  align-items: center;
-  gap: 8px 20px;
-  flex-wrap: wrap;
-  min-height: 72px;
-  padding: 18px 26px;
-  border: 1.5px dashed var(--plate-border);
-  background: linear-gradient(180deg, var(--plate-top), var(--plate-bottom));
-  color: var(--ivory);
-  text-decoration: none;
-}
-.region-next-link:hover { border-color: var(--silk); }
-.region-next-label { font-size: 14px; font-weight: 500; color: var(--silk); }
-.region-next-name {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3.4vw, 34px);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.region-next-arrow { font-size: 28px; line-height: 1; }
-.region-next-link:hover .region-next-arrow { color: var(--silk); }
+/* The foot of a Region page: the whole strip is the link. */
+.region-next-link { display: block; padding: 34px 0 38px; background: var(--raised); text-decoration: none; }
+.region-next-link .frame { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; }
+.region-next-name { font-family: var(--font-display); font-size: clamp(38px, 5vw, 60px); line-height: 1; overflow-wrap: anywhere; }
+.region-next-label { color: var(--soft); }
+.region-next-link:hover { background: var(--light); color: var(--deep); }
+.region-next-link:hover .region-next-label { color: var(--deep); }
 
 /* ------------------------------------------------------------------- footer */
 
 /* While <main> has nothing in it (the page script is still loading, or failed: js/boot-guard.js), the footer
-   would rise to the top and sit over the logo, because the header is absolutely positioned. Give an empty
-   <main> some height so the footer stays at the bottom. "Empty" ignores <noscript>. A page with content is
-   not matched, so nothing else moves; a browser without :has() just keeps the old behaviour. */
+   would rise to the top and sit over the logo, because the header is absolutely positioned. */
 main:not(:has(> :not(noscript))) { min-height: 70vh; }
 
-.site-footer { padding-bottom: 56px; font-size: 13px; line-height: 1.6; color: var(--ash); }
-.site-footer p { max-width: 60ch; }
+.page { background: var(--deep); }
+.page > main { background: var(--ground); transition: background-color 0.6s; }
+.site-footer { padding-top: 36px; padding-bottom: 64px; font-size: 16px; color: var(--soft); }
+.site-footer p { max-width: 78ch; }
 .site-footer p + p { margin-top: 8px; }
-.site-footer a { color: var(--ash); }
-.site-footer a:hover { color: var(--silk); }
+.site-footer a { color: var(--soft); }
+.site-footer a:hover { color: var(--light); }
+
+@media (prefers-contrast: more), (forced-colors: active), print {
+  .backdrop, .hero-img { display: none; }
+}
+@media (forced-colors: active) {
+  .mark, .button, .switch-track, .bar { border: 1px solid; }
+  .bar-fill, .switch-input:checked + .switch-track { background: Highlight; forced-color-adjust: none; }
+}
+@media print { .search-open { display: none; } }

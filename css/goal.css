@@ -1,236 +1,141 @@
-/* goal.css: the pieces the Goal feature adds (docs/CONTRACTS.md section 5, "Goal"; mockups in
-   docs/design/goal/). Everything else comes from base.css and components.css. Colors are tokens only.
-   Loaded by goal.html, and by the pages that carry the "Make this my goal" control (Home, Region, Route,
-   Trackers, Rosaries), which need only the .goal-btn and .entry-actions rules; the rest is the Goal page
-   and the Home plate. */
+/* goal.css: the pieces the Goal adds (docs/CONTRACTS.md section 5, "Goal"). Colors are tokens only. Loaded by
+   every page, because the "Make this my goal" control and the box that keeps the Goal in view are everywhere. */
 
 /* --------------------------------------------------------- "Make this my goal" control */
 
-/* A text button on its own line at the foot of an entry row (after how and needs), and in the actions
-   line of the "Next on the route" plate. Not in the row's head: on a phone the head already holds the
-   name and Step, and the control is used rarely, so it should not compete with the done bead.
-   Not pressed: a dashed thread outline and a hollow eye, the same dashed-versus-solid language as the
-   thread. Pressed: solid silk outline, a faint silk fill, a filled eye and the words "Your goal", so the
-   state is carried by line style, shape and text as well as color. 44px tall at every width. */
-.entry-actions { margin-top: 14px; }
-
+/* Quiet until used: every row has one. Pressed: filled, with other words, so it is not colour alone. */
 .goal-btn {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 0 16px 0 14px;
-  border: 1.5px dashed var(--thread);
+  margin-left: -4px;
+  padding: 0 12px 0 4px;
+  border: 0;
+  border-radius: 4px;
   background: none;
-  color: var(--ivory);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.2;
+  color: var(--soft);
+  font-size: 17px;
   text-align: left;
   cursor: pointer;
 }
-.goal-btn:hover { border-color: var(--silk); color: var(--silk); }
+.goal-btn:hover { color: var(--light); }
+.goal-icon { flex: none; width: 26px; height: 16px; }
+.goal-icon .line, .goal-icon .eye { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.goal-btn[aria-pressed="true"] { margin-left: 0; padding: 0 16px 0 12px; background: var(--light); color: var(--deep); font-weight: 700; }
+.goal-btn[aria-pressed="true"] .goal-icon .eye { fill: currentColor; }
+.button-row .goal-btn { color: var(--ink); }
+.button-row .goal-btn[aria-pressed="true"] { min-height: 50px; color: var(--deep); }
 
-.goal-icon { flex: none; width: 24px; height: 14px; }
-.goal-icon .line { fill: none; stroke: currentColor; stroke-width: 1.6; }
-.goal-icon .eye { fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* ------------------------------------------------------------------------ Home */
 
-.goal-btn[aria-pressed="true"] {
-  border: 1.5px solid var(--silk);
-  background: var(--next-fill);
-  color: var(--ivory);
-  font-weight: 600;
-}
-.goal-btn[aria-pressed="true"] .goal-icon .eye { fill: var(--silk); stroke: var(--silk); }
-.goal-btn[aria-pressed="true"]:hover { color: var(--ivory); }
+.goal-plate { flex-direction: row; align-items: center; gap: 28px; }
+.goal-plate .link-row { margin-bottom: -10px; }
+.goal-plate .plate-text { margin-top: 6px; color: var(--ink); }
+@media (max-width: 640px) { .goal-plate { align-items: flex-start; gap: 18px; } }
 
-/* In the "Next on the route" plate the actions line holds links and, now, a button; line them up. */
-.next-actions { align-items: center; }
+/* ------------------------------------------------------------------- Goal page */
 
-/* "Available now" / "Your goal" words in a row's meta line. Same silk 500 as the "Next on the route" flag. */
-.entry-meta .flag-goal { color: var(--silk); font-weight: 500; }
+.side .rail-section { display: flex; flex-direction: column; gap: 16px; }
+.side .mark { --medal: 152px; }
+.side .mark .entry-icon { width: 128px; height: 128px; }
+.side .plate-heading { font-size: 42px; overflow-wrap: anywhere; }
+.goal-count { display: flex; align-items: center; gap: 16px; }
+.goal-count-num { font-family: var(--font-display); font-size: 80px; line-height: 0.8; }
+.goal-count-label { color: var(--soft); }
+.goal-count-label strong { color: var(--light); white-space: nowrap; }
+.goal-rail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 
-/* A Region link in a meta line: ivory and underlined (it is a link, so not the quiet ash of the text
-   around it), with the same padded hit area as the Source link. */
-.entry-meta .region-link {
-  position: relative;
-  display: inline-block;
-  padding: 15px 6px;
-  margin: -15px -6px;
-  line-height: 1.2;
-}
+.goal-message { max-width: 720px; }
+.goal-message-label { font-weight: 700; color: var(--light); }
+.goal-message-title { font-size: clamp(36px, 5vw, 52px); overflow-wrap: anywhere; }
+.goal-message-title:focus { outline: none; }
+.goal-message-text { max-width: 60ch; color: var(--soft); }
 
-/* ------------------------------------------------------------------- Goal page: rail */
+/* ---------------------------------------------------------------- the Goal in view (every page but Goal) */
 
-.goal-rail-name { font-size: 22px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.goal-rail-meta { margin-top: -10px; }
-.goal-count { display: flex; align-items: baseline; gap: 14px; }
-.goal-count-num {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 56px;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.goal-count-label { font-size: 15px; line-height: 1.5; color: var(--ash); }
-.goal-count-label strong { color: var(--ivory); font-weight: 600; }
-@media (max-width: 600px) {
-  .goal-count-num { font-size: 44px; }
-}
-.goal-rail-actions { display: flex; flex-wrap: wrap; gap: 12px 16px; }
-
-/* --------------------------------------------------------------- Goal page: messages */
-
-/* no goal, done, retired: one plate, no list to lead into, so no start thread. */
-.goal-message { max-width: 60ch; padding: 30px 32px 32px; }
-@media (max-width: 600px) { .goal-message { padding: 24px 20px 26px; } }
-.goal-message--done { border-color: var(--bronze); background: var(--lacquer); }
-.goal-message-label { font-size: 14px; font-weight: 500; color: var(--ash); }
-.goal-message--done .goal-message-label { color: var(--bronze); }
-.goal-message-title {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(28px, 4vw, 38px);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-.goal-message-text { max-width: 52ch; font-size: 16px; line-height: 1.6; color: var(--ash); }
-
-/* ------------------------------------------------------------------------ Home plate */
-
-/* A plain dashed plate (not the silk stitched one), so "Next on the route" stays the one stitched plate
-   on the page. Two columns on desktop (the goal; its first row that is Available now), one on a phone. */
-.goal-plate { gap: 20px; }
-.goal-plate-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 36px; }
-.goal-plate-body > * + * { padding-left: 36px; border-left: 1.5px dashed var(--track); }
-@media (max-width: 600px) {
-  .goal-plate-body { grid-template-columns: minmax(0, 1fr); }
-  .goal-plate-body > * + * { padding: 20px 0 0; border-left: 0; border-top: 1.5px dashed var(--track); }
-}
-.goal-plate-name { font-size: 22px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.goal-plate-count { margin-top: 12px; font-size: 15px; color: var(--ash); }
-.goal-plate-count strong { color: var(--ivory); font-weight: 600; font-variant-numeric: tabular-nums; }
-.goal-plate-label { font-size: 14px; font-weight: 500; color: var(--silk); }
-.goal-plate-first { margin-top: 6px; font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.goal-plate .next-actions { margin-top: 0; }
-
-/* "1 available now." stays on one line, so the number never sits alone at the end of the line above. */
-.goal-count-label strong { white-space: nowrap; }
-
-/* ---------------------------------------------------------------- Goal dock (every page but Goal) */
-
-/* The Goal kept in view: a box fixed in the top-right corner. Collapsed it is one line; open it lists the
-   rows the Goal still needs. Above the header (z-index 20) and below nothing else. On a phone it spans the
-   width at the bottom, so it never covers more than the pill unless the player opens it. */
+/* Closed it is one line in the corner; open it lists the rows the Goal still needs and scrolls inside. */
 .goal-dock {
   position: fixed;
-  /* Desktop: top right, under the header links, in line with the right edge of the page frame. */
-  top: 84px;
-  right: max(var(--gutter), calc((100% - var(--frame)) / 2 + var(--gutter)));
+  right: 20px;
+  bottom: 20px;
   z-index: 30;
-  width: min(360px, calc(100vw - 32px));
-  /* Never taller than this: a full-height box hid the filters, tabs and counts in the right column of the
-     page. The list scrolls inside; "Open the goal page" shows all of it at once. */
-  max-height: min(320px, calc(100vh - 104px));
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(460px, calc(100vh - 40px));
   display: flex;
   flex-direction: column;
-  background: var(--lacquer);
-  border: 1.5px solid var(--plate-border);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--night) 70%, transparent);
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: 0 0 0 2px var(--edge), 0 10px 40px var(--deep);
 }
 .goal-dock[hidden] { display: none; }
-.goal-dock--open { border-color: var(--silk); }
 
 .dock-head {
+  flex: none;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: 48px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 4px 10px;
-  min-height: 48px;
-  padding: 8px 12px;
+  gap: 14px;
+  padding: 8px 18px 8px 12px;
   border: 0;
   background: none;
-  color: var(--ivory);
-  font: inherit;
   text-align: left;
   cursor: pointer;
 }
+.dock-head:focus-visible { outline-offset: -4px; }
 @media (min-width: 701px) { .dock-head { cursor: grab; } }
 .goal-dock--dragging { user-select: none; }
 .goal-dock--dragging .dock-head { cursor: grabbing; }
 
-.dock-label { font-size: 13px; font-weight: 500; color: var(--silk); }
-.dock-name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dock-count { font-size: 13px; color: var(--ash); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.dock-chevron {
-  width: 8px;
-  height: 8px;
-  border: solid var(--ivory);
-  border-width: 0 2px 2px 0;
-  transform: rotate(-135deg) translate(-2px, -2px);
-}
-.goal-dock--open .dock-chevron { transform: rotate(45deg) translate(-2px, -2px); }
+.dock-picture { width: 48px; height: 48px; image-rendering: pixelated; }
+.dock-title { min-width: 0; line-height: 1.15; }
+.dock-label { display: block; font-size: 15px; color: var(--soft); }
+.dock-name { display: block; font-family: var(--font-display); font-size: 25px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-count { font-weight: 700; color: var(--light); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.dock-chevron { width: 9px; height: 9px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(2px) rotate(-135deg); }
+.goal-dock--open .dock-chevron { transform: translateY(-2px) rotate(45deg); }
 
-.dock-body { display: flex; flex-direction: column; min-height: 0; border-top: 1.5px dashed var(--track); }
+.dock-body { display: flex; flex-direction: column; min-height: 0; background: var(--ground); }
 .dock-body[hidden] { display: none; }
-.dock-text { padding: 12px; font-size: 14px; line-height: 1.5; color: var(--ash); }
+.dock-text { padding: 16px 18px; color: var(--soft); }
 
-.dock-list { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; min-height: 0; }
-.dock-row { display: flex; align-items: flex-start; gap: 4px; padding: 2px 12px 2px 4px; }
-.dock-row--next { background: var(--next-fill); }
+.dock-list { list-style: none; margin: 0; padding: 6px 0; overflow-y: auto; min-height: 0; }
+.dock-row { display: flex; align-items: flex-start; gap: 4px; padding: 6px 16px 6px 8px; }
+.dock-row--next { background: var(--lit); }
+.dock-done { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 48px; border: 0; background: none; cursor: pointer; }
+.dock-done:focus-visible { outline-offset: -3px; }
+.dock-bead { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--edge); }
+.dock-row--available .dock-bead { box-shadow: inset 0 0 0 2px var(--ink); }
+.dock-done:hover .dock-bead { box-shadow: inset 0 0 0 2px var(--light); background: var(--lit); }
 
-/* The done toggle keeps a 44px hit area around a small bead. */
-.dock-done {
-  flex: none;
+.dock-row-text { display: flex; flex-direction: column; min-width: 0; font-size: 16px; line-height: 1.35; }
+.dock-row-name { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 23px; line-height: 1.05; overflow-wrap: anywhere; }
+.dock-row .entry-icon { flex: none; width: 48px; height: 48px; border-radius: 6px; background: var(--hung); }
+.dock-row-meta, .dock-row-meta a { color: var(--soft); }
+.dock-row-flag { font-weight: 700; color: var(--light); }
+.dock-row-choice { color: var(--lost); }
+
+.dock-actions { flex: none; display: flex; flex-wrap: wrap; gap: 0 20px; padding: 2px 18px; background: var(--raised); }
+.dock-link {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  min-height: 44px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.dock-bead { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ivory); }
-.dock-row--available .dock-bead { border-color: var(--silk); }
-.dock-done:hover .dock-bead { background: var(--next-fill); border-color: var(--silk); }
-
-.dock-row-text { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; min-width: 0; }
-.dock-row-name { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.dock-row-meta { font-size: 13px; color: var(--ash); }
-.dock-row-meta a { color: var(--ash); }
-.dock-row-flag { font-size: 13px; font-weight: 500; color: var(--silk); }
-.dock-row-needs { font-size: 13px; line-height: 1.4; color: var(--silk); }
-
-.dock-actions { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 0 12px; border-top: 1.5px dashed var(--track); }
-.dock-link {
   min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
-  display: inline-flex;
-  align-items: center;
-  color: var(--ivory);
+  color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
-.dock-link:hover { color: var(--silk); }
+.dock-link:hover { color: var(--light); }
 
-.dock-row-choice { font-size: 13px; color: var(--ember); }
-.dock-row .entry-icon { width: 28px; height: 28px; }
-
-/* A window this wide has room for the box beside the page (1120px frame, 360px box, on both sides), so there
-   it covers nothing and may use the whole height. */
-@media (min-width: 1880px) {
-  .goal-dock { right: calc((100% - var(--frame)) / 2 - 360px); max-height: calc(100vh - 104px); }
-}
-
+body.has-goal-dock .site-footer { padding-bottom: 110px; }
 @media (max-width: 700px) {
-  .goal-dock { top: auto; right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 65vh; }
-  body.has-goal-dock .site-footer { padding-bottom: 80px; }
+  .goal-dock { right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 65vh; }
 }
 @media print { .goal-dock { display: none; } }

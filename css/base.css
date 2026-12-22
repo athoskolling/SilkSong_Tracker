@@ -1,90 +1,145 @@
-/* base.css: tokens (docs/DESIGN.md section 3), reset, typography, page frame and focus.
+/* base.css: tokens (docs/DESIGN.md section 3), the colour worlds, reset, typography, page frame and focus.
    Every color in the site comes from a custom property defined here; other files use var(...). */
 
 /* Fonts are self-hosted (css/fonts/, SIL Open Font License, see css/fonts/README.md), so a visitor's browser
-   never contacts a third party for type. URLs are relative to this file. display=swap shows the system
-   fallback at once and swaps when the file arrives. Instrument Sans is one variable file: the weight range
-   covers the 400, 500 and 600 the design uses (the file also has a width axis, left at its default). */
+   never contacts a third party for type. display=swap shows the system fallback at once. */
 @font-face {
-  font-family: Gloock;
+  font-family: "Grenze Gotisch";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/GrenzeGotisch-VF.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("fonts/Gloock-Regular.woff2") format("woff2");
+  src: url("fonts/AlegreyaSans-400.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Instrument Sans";
+  font-family: "Alegreya Sans";
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 500;
   font-display: swap;
-  src: url("fonts/InstrumentSans-VF.woff2") format("woff2");
+  src: url("fonts/AlegreyaSans-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Alegreya Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/AlegreyaSans-700.woff2") format("woff2");
 }
 
 :root {
-  /* Tokens from DESIGN.md section 3. Do not change a value here to pass a contrast check; report it. */
-  --night: #130B13;
-  --lacquer: #1F111C;
-  --ivory: #F2E9D8;
-  --ash: #B7A3A6;
-  --silk: #EC555B;
-  --bronze: #D9A650;
-  --ember: #FF7A3D;
-  --thread: #8A6471;
+  --font-display: "Grenze Gotisch", Georgia, serif;
+  --font-body: "Alegreya Sans", Candara, "Segoe UI", system-ui, sans-serif;
 
-  /* Derived from the mockups (DESIGN.md names --track; the others are the plate gradient and the switch). */
-  --track: #4A3340;
-  --plate-top: #22121D;
-  --plate-bottom: #1A0E17;
-  --switch-off: #3A2631;
-
-  /* Translucent versions are built from the tokens above, so no color is written twice. */
-  --scrim-strong: color-mix(in srgb, var(--night) 88%, transparent);
-  --scrim-mid: color-mix(in srgb, var(--night) 80%, transparent);
-  --scrim-side: color-mix(in srgb, var(--night) 60%, transparent);
-  /* The band behind a hero picture's text. Strengths worked out so that even a white picture keeps the
-     title at 3 to 1 and the intro at 4.5 to 1 (see components.css, .hero--picture). */
-  --scrim-text-top: color-mix(in srgb, var(--night) 64%, transparent);
-  --scrim-text-bottom: color-mix(in srgb, var(--night) 68%, transparent);
-  --plate-border: color-mix(in srgb, var(--ivory) 30%, transparent);
-  --plate-border-faint: color-mix(in srgb, var(--ivory) 20%, transparent);
-  --next-border: color-mix(in srgb, var(--silk) 60%, transparent);
-  --next-fill: color-mix(in srgb, var(--silk) 7%, transparent);
-
-  /* System fallbacks per DESIGN.md section 4, so the page reads fine before (or without) the web fonts. */
-  --font-display: Gloock, Georgia, serif;
-  --font-body: "Instrument Sans", system-ui, sans-serif;
-
-  --frame: 1120px;
+  --frame: 1280px;
   --gutter: 40px;
+  --medal: 88px; /* the round or square picture you press to mark an entry */
+
+  /* A pointed window, drawn very tall so its arch keeps its shape at any width: the box clips the rest. */
+  --lancet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 2400'%3E%3Cpath d='M0 2400V84C2 48 20 17 50 0C80 17 98 48 100 84V2400Z'/%3E%3C/svg%3E");
 }
 
-@media (max-width: 600px) {
-  :root { --gutter: 16px; }
+@media (max-width: 700px) {
+  :root { --gutter: 18px; --medal: 64px; }
+}
+
+/* The colour worlds. Each Region gives four numbers taken from its own picture: the hue and strength of the
+   ground, and the hue and strength of its light. The lightness is fixed below, the same for every world, so
+   text keeps its contrast whichever world it is in (tests/worlds.test.js works it out for all of them). */
+:root, [data-world="default"] { --wh: 318; --wc: 0.05; --lh: 75; --lc: 0.11; }
+[data-world="moss-grotto"] { --wh: 155; --wc: 0.055; --lh: 138; --lc: 0.14; }
+[data-world="the-marrow"] { --wh: 350; --wc: 0.03; --lh: 88; --lc: 0.07; }
+[data-world="deep-docks"] { --wh: 22; --wc: 0.075; --lh: 62; --lc: 0.14; }
+[data-world="far-fields"] { --wh: 328; --wc: 0.055; --lh: 70; --lc: 0.12; }
+[data-world="hunters-march"] { --wh: 225; --wc: 0.035; --lh: 185; --lc: 0.06; }
+[data-world="greymoor"] { --wh: 242; --wc: 0.035; --lh: 84; --lc: 0.1; }
+[data-world="bellhart"] { --wh: 10; --wc: 0.09; --lh: 72; --lc: 0.11; }
+[data-world="shellwood"] { --wh: 192; --wc: 0.05; --lh: 350; --lc: 0.1; }
+[data-world="wormways"] { --wh: 308; --wc: 0.075; --lh: 318; --lc: 0.11; }
+[data-world="sinners-road"] { --wh: 28; --wc: 0.06; --lh: 66; --lc: 0.13; }
+[data-world="blasted-steps"] { --wh: 42; --wc: 0.05; --lh: 80; --lc: 0.11; }
+[data-world="weavenest-atla"] { --wh: 296; --wc: 0.085; --lh: 300; --lc: 0.1; }
+[data-world="grand-gate"] { --wh: 60; --wc: 0.035; --lh: 82; --lc: 0.12; }
+[data-world="underworks"] { --wh: 42; --wc: 0.06; --lh: 56; --lc: 0.13; }
+[data-world="choral-chambers"] { --wh: 326; --wc: 0.045; --lh: 88; --lc: 0.13; }
+[data-world="cogwork-core"] { --wh: 74; --wc: 0.05; --lh: 84; --lc: 0.14; }
+[data-world="whispering-vaults"] { --wh: 278; --wc: 0.09; --lh: 278; --lc: 0.09; }
+[data-world="whiteward"] { --wh: 246; --wc: 0.045; --lh: 225; --lc: 0.05; }
+[data-world="high-halls"] { --wh: 308; --wc: 0.055; --lh: 72; --lc: 0.11; }
+[data-world="the-slab"] { --wh: 245; --wc: 0.02; --lh: 205; --lc: 0.045; }
+[data-world="mount-fay"] { --wh: 262; --wc: 0.075; --lh: 240; --lc: 0.07; }
+[data-world="memorium"] { --wh: 288; --wc: 0.1; --lh: 296; --lc: 0.1; }
+[data-world="putrified-ducts"] { --wh: 122; --wc: 0.05; --lh: 118; --lc: 0.14; }
+[data-world="wisp-thicket"] { --wh: 40; --wc: 0.075; --lh: 60; --lc: 0.14; }
+[data-world="bilewater"] { --wh: 116; --wc: 0.045; --lh: 106; --lc: 0.14; }
+[data-world="sands-of-karak"] { --wh: 62; --wc: 0.05; --lh: 82; --lc: 0.1; }
+[data-world="the-cradle"] { --wh: 298; --wc: 0.07; --lh: 86; --lc: 0.11; }
+[data-world="the-abyss"] { --wh: 280; --wc: 0.045; --lh: 275; --lc: 0.06; }
+/* A Locked Region has no colour of its own yet: dark glass. */
+[data-world="locked"] { --wh: 300; --wc: 0.018; --lh: 300; --lc: 0.02; }
+/* Pages that are not a place in the game. */
+[data-world="trackers"] { --wh: 292; --wc: 0.08; --lh: 82; --lc: 0.12; }
+[data-world="rosaries"] { --wh: 14; --wc: 0.08; --lh: 74; --lc: 0.12; }
+[data-world="builds"] { --wh: 345; --wc: 0.065; --lh: 30; --lc: 0.09; }
+[data-world="goal"] { --wh: 306; --wc: 0.065; --lh: 78; --lc: 0.12; }
+[data-world="account"] { --wh: 58; --wc: 0.035; --lh: 78; --lc: 0.12; }
+[data-world="endings"] { --wh: 285; --wc: 0.06; --lh: 86; --lc: 0.11; }
+
+/* Written on every element that starts a world, because a custom property is worked out where it is declared. */
+:root, [data-world] {
+  --deep: oklch(0.2 calc(var(--wc) * 0.75) var(--wh));    /* header scrim, dark glass, dialogs' surround */
+  --well: oklch(0.225 calc(var(--wc) * 0.8) var(--wh));   /* the hollow behind a picture, fields */
+  --ground: oklch(0.275 var(--wc) var(--wh));             /* the page */
+  --raised: oklch(0.33 var(--wc) var(--wh));              /* what lies on the page */
+  --line: oklch(0.5 var(--wc) var(--wh));                 /* rules, empty bars, the thread not yet walked */
+  --edge: oklch(0.66 calc(var(--wc) * 0.8) var(--wh));    /* the outline of a control: 3 to 1 on the page */
+  --soft: oklch(0.83 calc(var(--wc) * 0.45) var(--wh));   /* second voice */
+  --ink: oklch(0.965 0.012 var(--lh));                    /* text */
+  --light: oklch(0.84 var(--lc) var(--lh));               /* what is lit: done, next, buttons */
+  --lost: oklch(0.8 0.125 38);                            /* what can be missed or is gone */
+  --lit: color-mix(in oklab, var(--light) 16%, var(--ground));
+  --hung: color-mix(in oklab, var(--edge) 52%, var(--ground)); /* behind a picture: mid tone, so white and black sprites both read */
+  --veil: color-mix(in oklab, var(--deep) 78%, transparent);
+
+  /* A Tool's colour is a fact of the game, so these do not follow the world. */
+  --slot-red: oklch(0.72 0.15 25);
+  --slot-blue: oklch(0.75 0.11 240);
+  --slot-yellow: oklch(0.85 0.13 90);
+  --slot-white: oklch(0.95 0.01 90);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: var(--deep); }
 
 body {
   margin: 0;
-  background: var(--night);
-  color: var(--ivory);
+  background: var(--ground);
+  color: var(--ink);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.5;
-  overflow-x: hidden; /* a safety net; the layout itself is built not to need it at 390px */
+  overflow-x: hidden; /* a safety net; the layout itself is built not to need it at 320px */
+  transition: background-color 0.6s; /* Home changes world when the next step moves to another Region */
 }
 
 h1, h2, h3, p { margin: 0; }
+/* The display face has wide figures by default, made for columns; in a heading or a big count they gape. */
+body { font-variant-numeric: proportional-nums; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; line-height: 1; text-wrap: balance; }
 
-a { color: var(--ivory); text-underline-offset: 3px; }
-a:hover { color: var(--silk); }
+a { color: var(--ink); text-decoration-color: var(--edge); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+a:hover { color: var(--light); text-decoration-color: currentColor; }
 
 button { font: inherit; color: inherit; }
 
-/* One visible focus ring everywhere (DESIGN.md section 5). */
-:focus-visible { outline: 2px solid var(--silk); outline-offset: 3px; }
+/* One visible focus ring everywhere: ink, so it stands out from both the ground and the light. */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
 
 /* <main> is focusable only so the skip link can move focus there; it is not a control. */
 main:focus { outline: none; }
@@ -105,16 +160,15 @@ main:focus { outline: none; }
   position: absolute;
   left: var(--gutter);
   top: 8px;
-  z-index: 10;
-  padding: 8px 14px;
-  background: var(--ivory);
-  color: var(--night);
+  z-index: 40;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--deep);
   transform: translateY(-200%);
 }
 .skip-link:focus { transform: none; }
-.skip-link:hover { color: var(--night); }
+.skip-link:hover { color: var(--deep); }
 
-/* Page frame: content column max 1120px, side padding 40px (16px on a phone). */
 .frame {
   position: relative;
   max-width: var(--frame);
@@ -122,9 +176,9 @@ main:focus { outline: none; }
   padding: 0 var(--gutter);
 }
 
-.num { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: lining-nums tabular-nums; }
 
-/* Everything that moves because of the page loading (not because of a click) is turned off here. */
+/* Everything that moves is turned off here for anyone who asked for less motion. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;

@@ -10,7 +10,7 @@
 // worked out from the `price` of the entries that are not. Shell Shards are not on this page: Athos has not
 // confirmed that number, so neither the Progress code nor the rules for it exist yet.
 
-import { loadData, pageHref } from './data.js';
+import { loadData, pageHref, regionPicture } from './data.js';
 import { configureProgress, loadProgress, setDone, onProgressChange, loadGoal, setGoal, onGoalChange } from './progress.js';
 import { isAvailable, missingFor, directMissingFor, isRegionAvailable, isCounted, rosariesToSpend } from './requirements.js';
 import { renderMessage, renderRosariesShell, renderRosariesBody, needsText, formatRosaries } from './render.js';
@@ -136,12 +136,12 @@ async function runRosariesPage(app) {
     }
 
     const groups = pricedByRegion.map(({ region, entries }) => {
-      const group = { id: region.id, name: region.name, href: pageHref('region.html', { id: region.id }, sample) };
+      const locked = !isRegionAvailable(region.id, state.done, regions);
+      const group = { id: region.id, name: region.name, href: pageHref('region.html', { id: region.id }, sample), locked, ...regionPicture(region) };
       if (revealed(region.id)) {
         const done = entries.filter((item) => state.done.has(item.id)).length;
         return { ...group, meta: `${done} of ${entries.length} bought`, rows: entries.map(entryView), hiddenNote: null };
       }
-      const locked = !isRegionAvailable(region.id, state.done, regions);
       return { ...group, meta: locked ? 'Locked' : 'Not visited', rows: [], hiddenNote: hiddenNote(entries.length, locked) };
     });
 

@@ -1,5 +1,5 @@
 // goal-dock.js: the Goal kept in view on every page except the Goal page itself. A small box fixed at the
-// top-right corner: collapsed it is one line ("Your goal: name, 6 left"); open it lists everything the
+// bottom-right corner: collapsed it is one line ("Your goal: name, 6 left"); open it lists everything the
 // Goal still needs, in route order with the Goal last, each row with a done toggle.
 //
 // Same rules as the Goal page: the Goal is read and written only through loadGoal, setGoal and onGoalChange;
@@ -45,20 +45,13 @@ function writePosition(position) {
   }
 }
 
-// A phone has no room to leave it open: it starts collapsed there, and opens on a tap.
-function defaultOpen() {
-  return !(globalThis.matchMedia && globalThis.matchMedia('(max-width: 700px)').matches);
-}
-
 function readOpen() {
+  // Collapsed until the player opens it, then as they left it: open, it covers part of the page.
   try {
-    const stored = globalThis.localStorage.getItem(OPEN_KEY);
-    if (stored === '1') return true;
-    if (stored === '0') return false;
+    return globalThis.localStorage.getItem(OPEN_KEY) === '1';
   } catch {
-    // storage blocked: use the default
+    return false; // storage blocked
   }
-  return defaultOpen();
 }
 
 function writeOpen(value) {
@@ -96,7 +89,7 @@ export async function startGoalDock() {
   const regionsById = new Map(regions.map((region) => [region.id, region]));
   const state = { done: new Set() };
   let open = readOpen();
-  let position = readPosition(); // null = the default top-right corner
+  let position = readPosition(); // null = the default bottom-right corner
 
   const dock = el('aside', { id: 'goal-dock', class: 'goal-dock', 'aria-label': 'Your goal', hidden: true });
   document.body.append(dock);
@@ -154,7 +147,7 @@ export async function startGoalDock() {
     const meta = el('span', { class: 'dock-row-meta' });
     const region = el('a', { href: pageHref('region.html', { id: row.regionId }, sample) }, row.regionName);
     meta.append(region);
-    if (row.isGoal) meta.append(' · Your goal');
+    if (row.isGoal) meta.append(', your goal');
     const lines = [name, meta];
     if (row.available) lines.push(el('span', { class: 'dock-row-flag' }, 'Available now'));
     else if (row.needs) lines.push(el('span', { class: 'dock-row-needs' }, row.needs));
@@ -193,8 +186,8 @@ export async function startGoalDock() {
         'aria-expanded': open ? 'true' : 'false',
         'aria-controls': 'goal-dock-body',
       },
-      el('span', { class: 'dock-label' }, 'Your goal'),
-      el('span', { class: 'dock-name' }, view.goal.name),
+      withIconFallback(el('img', { class: 'dock-picture', src: iconUrl(view.goal), alt: '', width: 64, height: 64 })),
+      el('span', { class: 'dock-title' }, el('span', { class: 'dock-label' }, 'Your goal'), ' ', el('span', { class: 'dock-name' }, view.goal.name)),
       el('span', { class: 'dock-count' }, summary(view)),
       el('span', { class: 'dock-chevron', 'aria-hidden': 'true' })
     );
@@ -278,6 +271,7 @@ export async function startGoalDock() {
       dock.style.left = '';
       dock.style.top = '';
       dock.style.right = '';
+      dock.style.bottom = '';
       return;
     }
     const x = Math.min(Math.max(0, position.x), Math.max(0, innerWidth - dock.offsetWidth));
@@ -285,6 +279,7 @@ export async function startGoalDock() {
     dock.style.left = x + 'px';
     dock.style.top = y + 'px';
     dock.style.right = 'auto';
+    dock.style.bottom = 'auto';
   }
 
   function dragFrom(event) {

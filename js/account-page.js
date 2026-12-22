@@ -51,7 +51,7 @@ function downloadBackup() {
 // ------------------------------------------------------------- Backup file
 
 // Messages go in a live region that is built once and never replaced, so a screen reader hears each
-// new text. kind 'error' makes it --silk (and the words say what happened and what to do).
+// new text. kind 'error' makes it --lost (and the words say what happened and what to do).
 function say(region, text, kind = 'info') {
   region.textContent = text;
   region.className = kind === 'error' ? 'form-message is-error' : 'form-message';

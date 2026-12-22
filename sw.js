@@ -14,7 +14,7 @@
 // Other sites under the same github.io address share one cache storage, so only names that start like this
 // are ever touched. Raise the number when a file leaves SHELL, so its old copy goes too.
 const PREFIX = 'silksong-guide-';
-const CACHE = `${PREFIX}v1`;
+const CACHE = `${PREFIX}v2`;
 const SLOW_MS = 5000; // after this long the copy answers instead of a connection that hangs
 
 // Everything a page needs to open. tests/offline.test.js checks this list against the repository.
@@ -35,8 +35,10 @@ const SHELL = [
   'css/components.css',
   'css/goal.css',
   'css/trackers.css',
-  'css/fonts/Gloock-Regular.woff2',
-  'css/fonts/InstrumentSans-VF.woff2',
+  'css/fonts/AlegreyaSans-400.woff2',
+  'css/fonts/AlegreyaSans-500.woff2',
+  'css/fonts/AlegreyaSans-700.woff2',
+  'css/fonts/GrenzeGotisch-VF.woff2',
   'js/account-page.js',
   'js/boot-guard.js',
   'js/builds-page.js',
