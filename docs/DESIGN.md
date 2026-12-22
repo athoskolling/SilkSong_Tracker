@@ -26,7 +26,7 @@ The mockups were exported from an editable design canvas. They are static: no si
 
 ## 2. Idea in one paragraph
 
-The guide is a wall of 28 stained-glass windows, one per Region, and the player's Run lights them up. What is done is lit; what is not is dark glass. Every Region has its own colours, taken from its own picture, and the page takes them on: open Deep Docks and everything is red, follow the Route and each stretch changes colour as you walk into the next Region. Everything else stays quiet: flat surfaces, two typefaces, no borders for decoration. The thread that ran down every page stays, now hung with the entries' own pictures.
+The guide is a set of 28 places, one per Region, and the player's Run lights them up. What is done is lit; what is not is dark. Every Region has its own colours, taken from its own picture, and the page takes them on: open Deep Docks and everything is red, follow the Route and each stretch changes colour as you walk into the next Region. Everything else stays quiet: flat surfaces, two typefaces, no borders for decoration. The thread that ran down every page stays, now hung with the entries' own pictures.
 
 ## 3. Tokens and colour worlds
 
@@ -57,13 +57,14 @@ Each token has a fixed lightness and takes only hue and strength from its world.
 
 ## 5. Components
 
-- **Window** (Home): a pointed arch cut with the `--lancet` mask. The Region's picture stands in shadow and lights up from the ground as its Collectibles are done, with a bright line where the light has reached. A Locked Region is dark leaded glass, never its picture. From 1001px up all 28 stand in one row: the one with the next step is open, and the one under the pointer or the focus opens in its place. Narrower, they are a list with every name and state in view. On the first draw the windows light up once: the only motion nobody asked for.
-- **Region card states** are the window's text: Complete, Visited, Available, Locked, Not in the guide yet, and "The next step is here". **Complete** means every entry in the Region that is on the Route is done, Tasks included (contract section 1, "On the Route or not"); the light follows Collectibles only.
+- **Region card** (Home; Athos, 2026-12-22, replaces the row of narrow windows, which was 27 empty slats early in a Run): a picture with the Region's name, its state and a bar. Only Regions the player can enter get one. The one with the next step leads: larger, ringed in `--light`. The grid ends flush however many are open, because the last cards of an uneven row widen. The shade sits behind the words only, so the picture stays bright and the words read over any of them.
+- **Closed Regions** (Home): a list of names under "N still locked", each with what it needs; no picture (less to spoil). Regions with no entries go under "Not in the guide yet" and are not links.
+- **Region card states** are the card's text: "Complete.", the count when Visited, "Not visited yet" when Available, and "The next step is here.". **Complete** means every entry in the Region that is on the Route is done, Tasks included (contract section 1, "On the Route or not"); the bar follows Collectibles only (Tasks in a Region that has no Collectibles).
 - **Mark:** the entry's picture on a plate, and the plate is the done button (`aria-pressed`, 88px, 64px on a phone). **Round is a Collectible, square is a Task.** Grey picture: something is missing. Colour: it can be done. Lit plate and a tick: done. Next: a thick ring of light. The tick box at its corner says it can be pressed; where a mark only illustrates, the box is not drawn.
 - **Thread:** a 2px line from each mark to the next. Light where the player has been, dashed where something is missing.
 - **Entry row:** name, "Step N" at the right, type, Sub-area and Source, then `how`, the "Needs" line and "Make this my goal". The next row lies on `--lit`.
 - **Hero (Region page):** the picture fills the width and sinks into the page; the title stands on that fade, so it reads over any picture.
-- **Band** (Route, Rosaries): one per Region, edge to edge in its own world, with its window at the left following the rows. On a phone the window becomes a strip of the picture above them.
+- **Band** (Route, Rosaries): one per Region, edge to edge in its own world, with its picture at the left in a pointed arch (the `--lancet` mask), following the rows. On a phone the arch becomes a strip of the picture above them.
 - **Collection** (Trackers): entries side by side, three across on a wide screen. **Crest picker** (Builds): the Crests as large pictures. **Slots:** one column per colour under a line of that colour; the heading names the colour too.
 - **Plate:** a flat `--raised` surface, only for things you act on. Side columns have no box.
 - **Buttons:** primary filled with `--light`, secondary outlined, the destructive one in `--lost`. 50px tall (44px for small ones).
@@ -71,13 +72,13 @@ Each token has a fixed lightness and takes only hue and strength from its world.
 - **Focus:** a 3px `--ink` ring, everywhere.
 - **Footer:** the credits and the data-source line ("Guide text written in our own words from the Hollow Knight: Silksong wiki and other references. Each entry links its source. Not affiliated with Team Cherry.").
 
-Motion answers what the player does: a window opens, a mark fills, Home changes colour when the next step moves to another Region. `prefers-reduced-motion: reduce` turns all of it off.
+Motion answers what the player does: a mark fills, Home changes colour when the next step moves to another Region. `prefers-reduced-motion: reduce` turns all of it off.
 
 ## 6. Screens and states
 
 ### Home (`index.html`)
 1. **The next step** (the first entry on the Route not done whose requirements are met) opens the page: its picture, its name as the page's title, "Next on the route: step N, in <Region>", its `how`, "Open <Region>" and "Make this my goal". Beside it the totals: Collectibles, Tasks, Endings. A new game gets one sentence above the name that says what the guide does.
-2. **Regions:** the 28 windows, in `order`.
+2. **Regions:** picture cards for the open ones, in `order` with the next step's Region first, then the Locked ones as a list.
 3. **Your goal**, when there is one, then **What is holding you up:** the few missing requirements that block the most entries or a whole Region.
 4. **Collectibles by type**, with bars.
 Empty state (new game): nothing is done, so the totals read "0 of N" and the next plate points at the first entry of the Route. Never show example progress.

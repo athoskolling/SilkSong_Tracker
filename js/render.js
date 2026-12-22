@@ -818,68 +818,80 @@ function typesSection(byType) {
   );
 }
 
-// The arcade: one pointed window per Region, side by side across the whole page. A Locked Region is dark glass. An
-// open one shows its picture, lit from the ground up to the share of it that is done.
+// The Regions the player can enter are picture cards; the one with the next step leads, larger. The others are
+// a short list of names that says what each still needs, so space goes to what the player can use now.
 function regionsSection(cards, first) {
+  const open = cards.filter((card) => card.state !== 'locked' && card.state !== 'empty');
+  const locked = cards.filter((card) => card.state === 'locked');
+  const empty = cards.filter((card) => card.state === 'empty');
+  const lead = open.find((card) => card.hasNext);
+  const ordered = lead ? [lead, ...open.filter((card) => card !== lead)] : open;
+
+  const classes = ['places'];
+  if (lead) classes.push('places--led');
+  if (first) classes.push('is-filling');
+
   return h(
     'section',
     { class: 'regions', 'aria-labelledby': 'regions-heading' },
     h(
       'div',
-      { class: 'frame regions-head' },
+      { class: 'frame' },
       h('h2', { class: 'section-heading section-heading--big', id: 'regions-heading' }, 'Regions'),
-      h('p', { class: 'section-intro' }, 'Each window is a region. It opens when you have what it needs and lights up as you finish it.')
-    ),
-    cards.length
-      ? h('ul', { class: first ? 'arcade is-lighting' : 'arcade' }, ...cards.map(regionWindow))
-      : h('p', { class: 'frame section-intro' }, 'The guide has no regions yet.')
+      cards.length ? null : h('p', { class: 'section-intro' }, 'The guide has no regions yet.'),
+      ordered.length ? h('ul', { class: classes.join(' ') }, ...ordered.map(placeCard)) : null,
+      closedRegions(`${locked.length} still locked`, locked),
+      closedRegions('Not in the guide yet', empty)
+    )
   );
 }
 
-const CARD_LABELS = {
-  complete: 'Complete',
-  visited: 'Visited',
-  available: 'Available, not visited yet',
-  locked: 'Locked',
-  empty: 'Not in the guide yet',
-};
-
-// One window, in exactly one of five states. card: see regionCard in main.js.
-function regionWindow(card, index) {
-  // A Region with no Collectibles is measured by its Tasks, so the window still has something to light.
+// One Region the player can enter. card: see regionCard in main.js.
+function placeCard(card) {
+  // A Region with no Collectibles is measured by its Tasks, so its bar still has something to show.
   const useTasks = card.collectibles.total === 0;
   const count = useTasks ? card.tasks : card.collectibles;
-  let lit = 0;
-  if (card.state === 'complete') lit = 1;
-  else if (card.state === 'visited' && count.total > 0) lit = count.done / count.total;
+  const seen = card.state !== 'available';
+  const share = card.state === 'complete' ? 1 : seen && count.total > 0 ? count.done / count.total : 0;
 
-  let detail = null;
-  if (card.state === 'complete' || card.state === 'visited') detail = `${count.done} of ${count.total} ${useTasks ? 'tasks' : 'collectibles'}`;
-  else if (card.state === 'locked') detail = card.needs;
+  const facts = [];
+  if (card.hasNext) facts.push('The next step is here.');
+  if (card.state === 'complete') facts.push('Complete.');
+  facts.push(seen ? `${count.done} of ${count.total} ${useTasks ? 'tasks' : 'collectibles'}` : 'Not visited yet');
 
-  const classes = `window window--${card.state}`;
-  const inner = [
-    h(
-      'span',
-      { class: 'window-glass', 'aria-hidden': 'true' },
-      card.heroUrl ? h('img', { src: card.heroUrl, alt: '', decoding: 'async' }) : null,
-      h('span', { class: 'window-shade', style: { height: `${Math.round((1 - lit) * 100)}%`, animationDelay: `${index * 35}ms` } })
-    ),
-    h('span', { class: 'window-spine', 'aria-hidden': 'true' }, card.name),
-    h(
-      'span',
-      { class: 'window-info' },
-      h('span', { class: 'window-name' }, card.name),
-      h('span', { class: 'window-state' }, card.hasNext ? `${CARD_LABELS[card.state]}. The next step is here` : CARD_LABELS[card.state]),
-      detail ? h('span', { class: 'window-detail num' }, detail) : null
-    ),
-  ];
   return h(
     'li',
-    { class: card.hasNext ? 'is-here' : null, 'data-world': card.state === 'locked' || card.state === 'empty' ? null : card.id },
-    // Dark glass takes the page's colours: a Locked Region does not show its own yet.
-    // A Region with no entries has nothing to open, so its window is not a link.
-    card.state === 'empty' ? h('div', { class: classes }, ...inner) : h('a', { class: classes, href: card.href }, ...inner)
+    { class: card.hasNext ? 'place is-here' : 'place', 'data-world': card.id },
+    h(
+      'a',
+      { class: 'place-link', href: card.href },
+      card.heroUrl ? h('img', { class: 'place-picture', src: card.heroUrl, alt: '', decoding: 'async', style: { objectPosition: card.heroPosition } }) : null,
+      h(
+        'span',
+        { class: 'place-words' },
+        h('span', { class: 'place-name' }, card.name),
+        ' ',
+        h('span', { class: 'place-facts num' }, facts.join(' ')),
+        h('span', { class: 'place-bar', 'aria-hidden': 'true' }, h('span', { class: 'place-bar-fill', style: { width: `${Math.round(share * 100)}%` } }))
+      )
+    )
+  );
+}
+
+// Regions that cannot be opened: a Locked one links to its page, which lists everything it needs. A Region with no
+// entries has nothing to open, so it is not a link.
+function closedRegions(heading, cards) {
+  if (!cards.length) return null;
+  const words = (card) => [h('span', { class: 'closed-name' }, card.name), ' ', card.needs ? h('span', { class: 'closed-needs num' }, card.needs) : null];
+  return h(
+    'div',
+    { class: 'closed' },
+    h('h3', { class: 'closed-heading' }, heading),
+    h(
+      'ul',
+      { class: 'closed-list' },
+      ...cards.map((card) => h('li', {}, card.state === 'empty' ? h('div', { class: 'closed-link' }, ...words(card)) : h('a', { class: 'closed-link', href: card.href }, ...words(card))))
+    )
   );
 }
 
