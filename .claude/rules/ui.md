@@ -10,7 +10,8 @@ paths:
 
 # Rules for the interface
 
-- The design is settled: `docs/DESIGN.md` (written contract) and `docs/design/screens/*.png` (ground truth). Do not redesign. If something cannot be built as drawn, say so to the orchestrator.
+- The design is `docs/DESIGN.md` (written contract) and the site itself. Athos asked for the redesign of 2026-12-22; `docs/design/screens/*.png` show the design before it. Do not redesign without his ask.
+- Colour comes from worlds: put `data-world` on an element and use the tokens. A new Region needs a line in `css/base.css` (`tests/worlds.test.js`).
 - Tokens live once, in `css/base.css`, as custom properties. No hard-coded colors elsewhere.
 - Plain HTML, CSS, JavaScript modules. No framework, no build step, no script from a CDN (the Firebase SDK is the one exception, and only `js/firebase.js` imports it). Relative paths only (the site is served under `/<repository>/`).
 - Requirements, Progress and sign-in go through the functions in `docs/CONTRACTS.md` only. The interface never reads localStorage, never touches Firestore and never walks `requires` itself.
