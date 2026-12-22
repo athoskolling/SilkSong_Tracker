@@ -10,7 +10,9 @@
 import { loadData, pageHref } from './data.js';
 import { configureProgress, loadProgress, setDone, onProgressChange, loadGoal, setGoal, onGoalChange } from './progress.js';
 import { directMissingFor, pathTo } from './requirements.js';
-import { listWithMore } from './render.js';
+import { closedEntries } from './endings.js';
+import { choiceView } from './entry-view.js';
+import { listWithMore, choiceFlag } from './render.js';
 import { iconUrl, withIconFallback } from './icons.js';
 
 const OPEN_KEY = 'silksong-guide:goal-dock-open:v1';
@@ -87,7 +89,7 @@ export async function startGoalDock() {
   } catch {
     return; // the page already says the guide could not load
   }
-  const { regions, items, dataVersion, sample } = data;
+  const { regions, items, endings, dataVersion, sample } = data;
   configureProgress({ items, dataVersion, sample });
 
   const itemsById = new Map(items.map((item) => [item.id, item]));
@@ -109,6 +111,7 @@ export async function startGoalDock() {
     const goal = goalId ? itemsById.get(goalId) : null;
     if (!goal) return null;
     if (state.done.has(goalId)) return { goal, rows: [], finished: true };
+    if (closedEntries(endings, state.done, items).has(goalId)) return { goal, rows: [], closed: true };
     const rows = pathTo(goalId, state.done, items, regions).map((row) => {
       const item = itemsById.get(row.id);
       const missing = row.available ? [] : directMissingFor(item.id, state.done, items, regions);
@@ -120,6 +123,7 @@ export async function startGoalDock() {
         regionName: region ? region.name : item.regionId,
         regionId: item.regionId,
         available: row.available,
+        choice: choiceView(item.id, data, state.done),
         isGoal: item.id === goalId,
         needs: missing.length ? `Needs ${listWithMore(missing.map(nameOf), 3)}` : null,
       };
@@ -129,6 +133,7 @@ export async function startGoalDock() {
 
   function summary(view) {
     if (view.finished) return 'Done';
+    if (view.closed) return 'Closed';
     return `${view.rows.length} left`;
   }
 
@@ -153,6 +158,7 @@ export async function startGoalDock() {
     const lines = [name, meta];
     if (row.available) lines.push(el('span', { class: 'dock-row-flag' }, 'Available now'));
     else if (row.needs) lines.push(el('span', { class: 'dock-row-needs' }, row.needs));
+    if (row.choice) lines.push(el('span', { class: 'dock-row-choice' }, choiceFlag(row.choice)));
     const classes = ['dock-row'];
     if (row.available) classes.push('dock-row--available');
     if (row === firstAvailable) classes.push('dock-row--next');
@@ -194,7 +200,9 @@ export async function startGoalDock() {
     );
 
     const body = el('div', { id: 'goal-dock-body', class: 'dock-body', hidden: !open });
-    if (view.finished) {
+    if (view.closed) {
+      body.append(el('p', { class: 'dock-text' }, 'An ending you reached closed this goal on this run. Clear it to pick another.'));
+    } else if (view.finished) {
       body.append(el('p', { class: 'dock-text' }, 'You finished this goal. Clear it to pick another.'));
     } else {
       const firstAvailable = view.rows.find((row) => row.available);

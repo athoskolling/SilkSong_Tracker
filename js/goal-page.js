@@ -12,6 +12,8 @@
 import { loadData, pageHref } from './data.js';
 import { configureProgress, loadProgress, setDone, onProgressChange, loadGoal, setGoal, onGoalChange } from './progress.js';
 import { directMissingFor, pathTo, routeIds } from './requirements.js';
+import { closedEntries } from './endings.js';
+import { choiceView } from './entry-view.js';
 import { renderMessage, renderGoalShell, renderGoalBody, listWithMore } from './render.js';
 
 run();
@@ -40,7 +42,7 @@ async function runGoalPage(app) {
     renderMessage(app, { heading: 'The guide could not be loaded', paragraphs: [error.message] });
     return;
   }
-  const { regions, items, dataVersion, sample } = data;
+  const { regions, items, endings, dataVersion, sample } = data;
   // Before loadGoal: sample mode keeps its Goal under its own key (docs/CONTRACTS.md section 3).
   configureProgress({ items, dataVersion, sample });
   document.title = 'Your goal | Silksong guide';
@@ -71,11 +73,13 @@ async function runGoalPage(app) {
     };
   }
 
-  // What the page shows, by state: no Goal, a Goal the guide no longer has, a Goal that is done, or the list.
+  // What the page shows, by state: no Goal, a Goal the guide no longer has, a Goal that is done, one an Ending
+  // closed, or the list.
   function buildView() {
     const base = {
       routeHref: pageHref('route.html', {}, sample),
       trackersHref: pageHref('trackers.html', {}, sample),
+      endingsHref: pageHref('endings.html', {}, sample),
     };
     const goalId = loadGoal();
     if (!goalId) return { ...base, mode: 'none' };
@@ -83,6 +87,9 @@ async function runGoalPage(app) {
     const goalItem = itemsById.get(goalId);
     if (!goalItem) return { ...base, mode: 'retired' };
     if (state.done.has(goalId)) return { ...base, mode: 'done', goal: entryInfo(goalItem) };
+
+    // An Ending already reached closed it: the list would only lead to something that cannot be done.
+    if (closedEntries(endings, state.done, items).has(goalId)) return { ...base, mode: 'closed', goal: entryInfo(goalItem) };
 
     const path = pathTo(goalId, state.done, items, regions);
     // Only the first row that is Available now is stitched; every such row says "Available now"
@@ -105,6 +112,7 @@ async function runGoalPage(app) {
         missableNote: item.missableNote || '',
         onRoute: onRoute.has(item.id),
         available: row.available,
+        choice: choiceView(item.id, data, state.done),
         isNext: firstAvailable === row,
         isGoal: item.id === goalId,
         // Capped like the other pages: the nearest three by step, then "and N more".

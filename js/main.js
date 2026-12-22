@@ -18,19 +18,18 @@ import {
   onGoalChange,
 } from './progress.js';
 import {
-  isAvailable,
-  missingFor,
-  directMissingFor,
   directMissingForRegion,
   regionProgress,
   isRegionAvailable,
   missingForRegion,
-  nextStep,
   holdingYouUp,
   isCounted,
-  routeIds,
   pathTo,
 } from './requirements.js';
+import { endingStates, closedEntries } from './endings.js';
+import { buildGuide, readRun, makeEntryView, choiceView } from './entry-view.js';
+import { revealRule } from './reveal.js';
+import { readRouteView, writeRouteView } from './view-prefs.js';
 import {
   signIn,
   completeEmailLinkSignIn,
@@ -45,7 +44,6 @@ import {
   renderHomeBody,
   renderRouteShell,
   renderRouteBody,
-  joinNames,
   needsText,
   syncText,
   renderAccountShell,
@@ -53,6 +51,8 @@ import {
   setAccountMessage,
 } from './render.js';
 import { startGoalDock } from './goal-dock.js';
+import { startSearch } from './search-box.js';
+import { startOffline } from './offline.js';
 
 const page = document.body.dataset.page;
 startPage();
@@ -69,6 +69,8 @@ function startPage() {
     document.getElementById('sync-status').textContent = syncText(status);
   });
 
+  startSearch();
+  startOffline();
   startGoalDock(); // not awaited: the box fills in once the data is loaded; it skips the Goal page itself
 
   if (page === 'account') {
@@ -134,81 +136,13 @@ async function runGuarded(app, run) {
 async function loadGuide(app) {
   const data = await loadOrExplain(app);
   if (!data) return null;
-  const { regions, items, dataVersion, sample } = data;
-  configureProgress({ items, dataVersion, sample });
-
-  const itemsById = new Map(items.map((item) => [item.id, item]));
-  const regionsById = new Map(regions.map((region) => [region.id, region]));
-  // The one place that decides what is on the Route (docs/CONTRACTS.md section 5, "the Route rule").
-  // It depends on the data only, so it is worked out once. Nothing else in the page tests `kind`,
-  // `counts` or `missable` for this.
-  const onRoute = routeIds(items, regions);
-  const routeOrder = items.filter((item) => onRoute.has(item.id)).sort((a, b) => a.step - b.step);
-  return {
-    regions,
-    items,
-    sample,
-    itemsById,
-    regionsById,
-    onRoute,
-    routeOrder,
-    // Ids are unique across entries and Regions (contract section 1), so one lookup serves both.
-    nameOf(id) {
-      const found = itemsById.get(id) || regionsById.get(id);
-      return found ? found.name : id;
-    },
-    regionNameOf(regionId) {
-      const region = regionsById.get(regionId);
-      return region ? region.name : regionId;
-    },
-  };
-}
-
-// One row of the thread, with everything render.js needs already decided. Used by the Region page
-// and the Route page, so an entry reads the same on both.
-function makeEntryView(item, guide, done, nextId, goalId) {
-  const available = isAvailable(item.id, done, guide.items, guide.regions);
-  return {
-    id: item.id,
-    name: item.name,
-    kind: item.kind,
-    type: item.type,
-    toolColor: item.toolColor,
-    regionId: item.regionId,
-    area: item.area || '',
-    how: item.how,
-    step: item.step,
-    source: item.source,
-    missable: item.missable === true,
-    missableNote: item.missableNote || '',
-    done: done.has(item.id),
-    available,
-    isNext: nextId === item.id,
-    isGoal: goalId === item.id,
-    onRoute: guide.onRoute.has(item.id),
-    needs: needsLine(item, available, guide, done),
-  };
-}
-
-// "Needs A, B" when something stands in the way; "Needs A, done" when the entry's own
-// requirements are all met; nothing when the entry has none.
-function needsLine(item, available, guide, done) {
-  if (!available) {
-    const direct = directMissingFor(item.id, done, guide.items, guide.regions);
-    if (direct.length === 0) return null;
-    // Only the direct requirements by name; the rest of the chain is a count (shared helper).
-    const chain = missingFor(item.id, done, guide.items, guide.regions);
-    return { text: needsText(direct.map(guide.nameOf), chain.length), missing: true };
-  }
-  if (item.requires.length > 0) {
-    return { text: `Needs ${joinNames(item.requires.map(guide.nameOf))}, done`, missing: false };
-  }
-  return null;
+  configureProgress({ items: data.items, dataVersion: data.dataVersion, sample: data.sample });
+  return buildGuide(data);
 }
 
 // "Holding you up", as names. Each blocker lists the entries and Regions it holds up.
-function holdingViews(guide, done, limit) {
-  return holdingYouUp(done, guide.items, guide.regions)
+function holdingViews(guide, run, limit) {
+  return holdingYouUp(run.settled, guide.items, guide.regions)
     .slice(0, limit)
     .map(({ id, blocks }) => {
       const blocker = guide.itemsById.get(id);
@@ -227,14 +161,6 @@ function holdingViews(guide, done, limit) {
 function taskProgress(items, done) {
   const tasks = items.filter((item) => item.kind === 'task');
   return { done: tasks.filter((item) => done.has(item.id)).length, total: tasks.length };
-}
-
-// Entries stay hidden until the player visits the Region, marks something in it, or asks to read
-// ahead (DESIGN.md section 6). A Locked Region stays hidden unless the player asks to read ahead.
-function regionIsRevealed(region, guide, state, regionsWithDone) {
-  if (state.showAll) return true;
-  if (!isRegionAvailable(region.id, state.done, guide.regions)) return false;
-  return state.visited.has(region.id) || regionsWithDone.has(region.id);
 }
 
 function regionsWithDoneEntries(guide, done) {
@@ -314,20 +240,23 @@ async function runHomePage(app) {
   const state = { done: new Set(), visited: new Set() };
 
   function buildView() {
-    const nextId = nextStep(state.done, items, regions);
+    const goalId = loadGoal();
+    const run = readRun(guide, state.done, goalId);
+    const { nextId } = run;
     const withDone = regionsWithDoneEntries(guide, state.done);
     const nextItem = nextId ? guide.itemsById.get(nextId) : null;
 
     // Same rule as regionProgress, so the headline and the Region cards always add up: an entry
     // with `counts: false` (a Memento, a map) is tracked but never in the headline.
     const collectibles = items.filter(isCounted);
-    const goalId = loadGoal();
+    const endings = endingStates(guide.endings, state.done, items, regions);
     return {
       goal: goalPlateView(goalId),
       routeHref: pageHref('route.html', {}, sample),
       hasEntries: items.length > 0,
       // The Route's own idea of "nothing left": extras off the Route do not keep it from being true.
-      allDone: guide.routeOrder.length > 0 && guide.routeOrder.every((item) => state.done.has(item.id)),
+      allDone: guide.routeOrder.length > 0 && guide.routeOrder.every((item) => run.settled.has(item.id)),
+      closedCount: run.closed.size,
       next: nextItem && {
         id: nextItem.id,
         isGoal: goalId === nextItem.id,
@@ -337,13 +266,21 @@ async function runHomePage(app) {
         how: nextItem.how,
         source: nextItem.source,
         regionName: guide.regionNameOf(nextItem.regionId),
-        regionHref: pageHref('region.html', { id: nextItem.regionId }, sample),
+        regionHref: `${pageHref('region.html', { id: nextItem.regionId }, sample)}#entry-${nextItem.id}`,
+        choice: choiceView(nextItem.id, guide, state.done),
       },
-      holding: holdingViews(guide, state.done, 3),
+      holding: holdingViews(guide, run, 3),
       totals: {
         collectibles: { done: collectibles.filter((item) => state.done.has(item.id)).length, total: collectibles.length },
         tasks: taskProgress(items, state.done),
         byType: collectiblesByType(collectibles, state.done),
+        endings: endings.length
+          ? {
+              done: endings.filter((ending) => ending.state === 'reached').length,
+              total: endings.length,
+              href: pageHref('endings.html', {}, sample),
+            }
+          : null,
       },
       regions: regions.map((region) => regionCard(region, guide, state, withDone, nextItem)),
     };
@@ -362,6 +299,7 @@ async function runHomePage(app) {
       type: goalItem.type,
       regionName: guide.regionNameOf(goalItem.regionId),
       done: state.done.has(goalItem.id),
+      closed: closedEntries(guide.endings, state.done, items).has(goalItem.id),
       left: rows.length,
       firstAvailable: firstItem && {
         name: firstItem.name,
@@ -457,22 +395,16 @@ async function runRoutePage(app) {
   const { regions, items, sample } = guide;
   document.title = 'Route | Silksong guide';
 
-  // The filters and show-all are session-only on purpose (same reason as the Region page).
-  const state = { done: new Set(), visited: new Set(), showAll: false, onlyNow: false, hideDone: false };
+  // The two filters are remembered on this device (js/view-prefs.js), so a player deep in the Route does not
+  // scroll past everything finished on every visit. Show-all is session-only on purpose: it is a spoiler switch.
+  const state = { done: new Set(), visited: new Set(), showAll: false, ...readRouteView() };
 
   // The route is one list in `step` order. A Region can appear more than once when its steps are
   // interleaved with another Region's, so entries are grouped in runs of the same Region.
   function buildView() {
-    const nextId = nextStep(state.done, items, regions);
-    const goalId = loadGoal();
-    const withDone = regionsWithDoneEntries(guide, state.done);
-    const revealedCache = new Map();
-    const revealed = (regionId) => {
-      if (!revealedCache.has(regionId)) {
-        revealedCache.set(regionId, regionIsRevealed(guide.regionsById.get(regionId), guide, state, withDone));
-      }
-      return revealedCache.get(regionId);
-    };
+    const run = readRun(guide, state.done, loadGoal());
+    const { nextId } = run;
+    const revealed = revealRule(state, items, regions);
 
     const groups = [];
     let shownCount = 0;
@@ -499,7 +431,7 @@ async function runRoutePage(app) {
         group.hiddenCount += 1;
         continue;
       }
-      const row = makeEntryView(item, guide, state.done, nextId, goalId);
+      const row = makeEntryView(item, guide, run);
       if (state.hideDone && row.done) continue;
       if (state.onlyNow && (row.done || !row.available)) continue;
       group.rows.push(row);
@@ -514,7 +446,8 @@ async function runRoutePage(app) {
       filtered: state.onlyNow || state.hideDone,
       shownCount,
       groups: groups.filter((group) => group.rows.length > 0 || group.hiddenCount > 0),
-      holding: holdingViews(guide, state.done, 5),
+      holding: holdingViews(guide, run, 5),
+      next: groups.flatMap((group) => group.rows).find((row) => row.isNext) || null,
     };
   }
 
@@ -553,13 +486,12 @@ async function runRoutePage(app) {
     else if (input.dataset.action === 'only-now') state.onlyNow = input.checked;
     else if (input.dataset.action === 'hide-done') state.hideDone = input.checked;
     else return;
+    writeRouteView(state);
     render(true);
   });
 
-  // The "Choice point" marker (DESIGN.md section 6) is not built: the data rule that says which
-  // Step closes an Ending is still open (docs/CONTRACTS.md section 8). When it is decided, it
-  // becomes one more kind of row between entries in buildView, drawn by renderRouteBody.
   render();
+  scrollToAddress();
 }
 
 // ----------------------------------------------------------------- account page
@@ -799,9 +731,8 @@ async function runRegionPage(app) {
 
   // One row per entry, with everything render.js needs already decided.
   function entryViews() {
-    const nextId = nextStep(state.done, items, regions);
-    const goalId = loadGoal();
-    return regionItems.map((item) => makeEntryView(item, guide, state.done, nextId, goalId));
+    const run = readRun(guide, state.done, loadGoal());
+    return regionItems.map((item) => makeEntryView(item, guide, run));
   }
 
   // The Locked screen: the Region's own requirements (so a finished one reads "Collected") plus
@@ -877,6 +808,7 @@ async function runRegionPage(app) {
   await trackProgress(state, render);
   onGoalChange(() => render());
   render();
+  scrollToAddress();
 }
 
 // ------------------------------------------------------------ loading helpers
@@ -917,6 +849,15 @@ function findRegion(app, regions, sample) {
 }
 
 // ---------------------------------------------------------- small page helpers
+
+// "#entry-<id>" in the address opens the page at that row. The browser looks for it before the rows exist, so
+// it is done here, once, after the first render. A row that is hidden (spoilers) is simply not found.
+function scrollToAddress() {
+  const row = location.hash.startsWith('#entry-') ? document.getElementById(location.hash.slice(1)) : null;
+  if (!row) return;
+  row.scrollIntoView({ block: 'center' });
+  row.querySelector('[data-action="toggle-done"]')?.focus({ preventScroll: true });
+}
 
 function announce(text) {
   const live = document.getElementById('announcer');
