@@ -266,8 +266,9 @@ export function missingForRegion(regionId, doneSet, regions, items) {
 
 // Like missingFor, but only the entry's direct requirements (its own and its Region's) that are
 // not done, without walking the chain. Always a subset of missingFor. The interface shows these
-// and counts the rest ("Needs Lace, plus 3 earlier steps"); the Locked page and the Goal page keep
-// the full chain.
+// and counts the rest ("Needs Lace, plus 3 earlier steps"); the Goal page uses it
+// too, without the count, because every earlier requirement is already a row there; only the Locked page
+// shows the full chain.
 export function directMissingFor(itemId, doneSet, items, regions) {
   return itemDirectMissing(buildIndex(items, regions), itemId, doneSet);
 }

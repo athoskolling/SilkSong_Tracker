@@ -1,5 +1,5 @@
 {
-  "dataVersion": 16,
+  "dataVersion": 17,
   "items": [
     {
       "id": "moss-mother",
@@ -869,7 +869,7 @@
       "kind": "task",
       "type": "boss",
       "regionId": "the-marrow",
-      "how": "The Terrible Tyrant, a Grand Hunt on the Bone Bottom wish board once you have Cling Grip. Its Crown Fragment, handed in, pays a Heavy Rosary Necklace (a consumable, not tracked).",
+      "how": "The Terrible Tyrant, a Grand Hunt on the Bone Bottom wish board once you have Cling Grip. Its Crown Fragment, handed in, pays a Heavy Rosary Necklace (a consumable).",
       "requires": [
         "cling-grip"
       ],
@@ -1433,7 +1433,7 @@
       "kind": "task",
       "type": "boss",
       "regionId": "the-slab",
-      "how": "The Wailing Mother, a Songclave Grand Hunt. Its reward is a Rosary necklace (a consumable, not tracked); guides disagree on whether it is the Heavy one.",
+      "how": "The Wailing Mother, a Songclave Grand Hunt. Its reward is a Rosary necklace (a consumable); guides disagree on whether it is the Heavy one.",
       "requires": [],
       "optional": true,
       "step": 651,
