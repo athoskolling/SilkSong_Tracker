@@ -7,22 +7,27 @@ import { iconUrl, withIconFallback } from './icons.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+// -------------------------------------------------------------------- worlds
+
+// Puts the whole page in a Region's colours (css/base.css, "The colour worlds"). An id with no world of its own
+// keeps the default one.
+export function setWorld(id) {
+  document.documentElement.dataset.world = id || 'default';
+}
+
 // ------------------------------------------------------------------ backdrop
 
-// The faint picture behind every page (DESIGN.md section 9, IMAGES.md). Two sources, one look:
-//   - a Region page uses its own hero picture (renderShell below), so the file is downloaded once;
-//   - every other page uses the picture named HERE for that page and nowhere else.
-// The pictures are original artwork drawn for this guide (tools/make-backgrounds.mjs writes them), one SVG per
-// page in img/backdrop/, so no game screenshot and no outside credit is involved. To give a page a different
-// picture, change its entry; to turn a page's backdrop off, set it to null. A page that is not listed has none.
+// The picture at the top of every page that is not a Region (DESIGN.md section 6, IMAGES.md). Original artwork
+// drawn for this guide (tools/make-backgrounds.mjs), one SVG per page in img/backdrop/. A Region page shows its
+// own picture instead (renderShell below), and Home shows the Regions themselves.
 const BACKDROP_CREDIT = 'Original artwork drawn for this guide.';
 const SITE_BACKDROPS = {
-  home: 'img/backdrop/home.svg',
   route: 'img/backdrop/route.svg',
   trackers: 'img/backdrop/trackers.svg',
   rosaries: 'img/backdrop/rosaries.svg',
   builds: 'img/backdrop/builds.svg',
   goal: 'img/backdrop/goal.svg',
+  endings: 'img/backdrop/home.svg',
   account: 'img/backdrop/account.svg',
   // Not pages: what a Locked Region shows (it must not show the Region's own picture), and what any message
   // page (data not loaded, Region not found, something went wrong) shows. Every page has a background.
@@ -36,12 +41,11 @@ function siteBackdropFor(page) {
   return src ? { src: new URL('../' + src, import.meta.url).href, position: '50% 40%', credit: BACKDROP_CREDIT } : null;
 }
 
-// Puts the layer first in <main> (and the class that lets it sit behind the content), or takes it away.
+// Puts the layer first in <main>, or takes it away.
 // Call it right after the page's replaceChildren: that call removes whatever was in <main>.
 // `backdrop` = { src, position } or null. The layer is decoration: aria-hidden, empty alt.
 function setBackdrop(app, backdrop) {
   app.querySelector(':scope > .backdrop')?.remove();
-  app.classList.toggle('has-backdrop', Boolean(backdrop));
   if (!backdrop) return;
   app.prepend(
     h(
@@ -60,12 +64,12 @@ function applySiteBackdrop(app) {
   const credit = document.getElementById('credit');
   if (!credit) return;
   credit.hidden = !backdrop;
-  credit.textContent = backdrop ? `Backdrop image: ${backdrop.credit}` : '';
+  credit.textContent = backdrop ? `Picture: ${backdrop.credit}` : '';
 }
 
 // ---------------------------------------------------------------- tiny helpers
 
-// The pixel-art icon in front of an entry's name (js/icons.js). Decoration: the type is also written in the row.
+// The pixel-art picture of an entry (js/icons.js). Decoration: the type is also written in the row.
 function entryIcon(entry) {
   return withIconFallback(h('img', { class: 'entry-icon', src: iconUrl(entry), alt: '', width: 64, height: 64, loading: 'lazy', decoding: 'async' }));
 }
@@ -92,6 +96,69 @@ export function svg(tag, attrs = {}, ...children) {
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, String(value));
   el.append(...children);
   return el;
+}
+
+// ---- shared pieces of a page
+
+// The title and first line of a page that is not a Region. `intro` is text, or an element the page changes later.
+function pageHero(title, intro) {
+  return h(
+    'section',
+    { class: 'hero hero--page' },
+    h('div', { class: 'frame' }, h('h1', { class: 'hero-title' }, title), intro instanceof Node ? intro : h('p', { class: 'hero-intro' }, intro))
+  );
+}
+
+function pageLayout(app, hero, ...content) {
+  app.replaceChildren(hero, h('div', { class: 'frame content' }, ...content));
+  applySiteBackdrop(app);
+}
+
+// A run of rows that belong to one Region (Route, Rosaries): a full-width band in the Region's own colours, with
+// its window on the left. A Locked Region shows dark glass and no colour, as on Home.
+// band = { headingId, regionId, name, href, meta, heroUrl, heroPosition, locked }
+function regionBand(band, Heading, ...content) {
+  return h(
+    'section',
+    { class: 'band', 'data-world': band.locked ? 'locked' : band.regionId, 'aria-labelledby': band.headingId },
+    h(
+      'div',
+      { class: 'frame band-grid' },
+      h(
+        'div',
+        { class: 'band-side' },
+        h(
+          'div',
+          { class: 'band-window' },
+          h(
+            'div',
+            { class: 'band-glass', 'aria-hidden': 'true' },
+            band.heroUrl && !band.locked
+              ? h('img', { src: band.heroUrl, alt: '', loading: 'lazy', decoding: 'async', style: { objectPosition: band.heroPosition || '50% 40%' } })
+              : null
+          ),
+          h(
+            'div',
+            { class: 'band-title' },
+            // The Region name is the link to its page (T31); the accessible name is the name itself.
+            h(Heading, { class: 'route-name', id: band.headingId }, h('a', { href: band.href }, band.name)),
+            h('p', { class: 'route-meta num' }, band.meta)
+          )
+        )
+      ),
+      h('div', { class: 'band-main' }, ...content)
+    )
+  );
+}
+
+// A row that stands for entries still hidden: how many, never which.
+function hiddenRow(text) {
+  return h(
+    'li',
+    { class: 'entry entry--hidden' },
+    h('div', { class: 'entry-rail' }, h('span', { class: 'mark mark--bead mark--hidden', 'aria-hidden': 'true' })),
+    h('div', { class: 'entry-body' }, h('p', { class: 'entry-note' }, text))
+  );
 }
 
 // "mask-shard" -> "Mask shard" (type is a free label stored as a slug; interface copy is sentence case).
@@ -143,6 +210,7 @@ export function needsText(directNames, chainLength) {
 export function renderMessage(app, message) {
   const creditLine = document.getElementById('credit');
   if (creditLine) creditLine.hidden = true;
+  setWorld('default');
   const links = (message.links || []).map((link) => h('a', { href: link.href }, link.text));
   app.replaceChildren(
     h(
@@ -150,25 +218,20 @@ export function renderMessage(app, message) {
       { class: 'frame main-plain' },
       h(
         'div',
-        { class: 'plate message', role: 'alert' },
-        h('h1', { class: 'plate-heading' }, message.heading),
-        ...(message.paragraphs || []).map((text) => h('p', { class: 'plate-text' }, text)),
-        links.length ? h('p', { class: 'plate-text' }, ...links.flatMap((a, i) => (i ? [' ', a] : [a]))) : null
+        { class: 'message', role: 'alert' },
+        h('h1', { class: 'message-title' }, message.heading),
+        ...(message.paragraphs || []).map((text) => h('p', { class: 'message-text' }, text)),
+        links.length ? h('p', { class: 'message-text' }, ...links.flatMap((a, i) => (i ? [' ', a] : [a]))) : null
       )
     )
   );
-  // After replaceChildren, which removes whatever was in <main>: a message shows the default background, never a Region's.
+  // After replaceChildren, which removes whatever was in <main>: a message shows the default picture, never a Region's.
   setBackdrop(app, siteBackdropFor('default'));
 }
 
 // ------------------------------------------------------------------- the shell
 
-// "hero--picture" switches on the text band in css/components.css, which a hero without a picture does not need.
-function heroClasses(locked, hasPicture) {
-  return ['hero', locked ? 'hero--locked' : '', hasPicture ? 'hero--picture' : ''].filter(Boolean).join(' ');
-}
-
-// The parts that do not change when the player marks something: hero, title, start thread.
+// The parts that do not change when the player marks something: hero and title.
 // Built once per Region (and again only if the Region flips between Locked and Available).
 // Returns the element that renderBody fills.
 export function renderShell(app, view) {
@@ -176,24 +239,23 @@ export function renderShell(app, view) {
   const intro = locked
     ? 'Locked. You cannot enter yet. Finish what is below and this region opens.'
     : view.region.summary;
+  setWorld(locked ? 'locked' : view.region.id);
 
-  // A Locked Region never shows its picture: the hero is the plain gradient (less to spoil).
+  // A Locked Region never shows its picture: it gets the shared barred gate (nothing of its own, so nothing to spoil).
   const showImage = !locked && view.region.heroUrl;
-  const image = showImage
-    ? h('img', {
-        class: 'hero-img',
-        src: view.region.heroUrl,
-        alt: '', // decorative: the Region name is the heading
-        style: { objectPosition: view.region.heroPosition || '50% 40%' },
-      })
-    : null;
+  const backdrop = showImage ? null : siteBackdropFor(locked ? 'locked' : 'default');
 
   const hero = h(
     'section',
-    { class: heroClasses(locked, Boolean(image)) },
-    image,
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
+    { class: locked ? 'hero hero--region hero--locked' : 'hero hero--region' },
+    showImage
+      ? h('img', {
+          class: 'hero-img',
+          src: view.region.heroUrl,
+          alt: '', // decorative: the Region name is the heading
+          style: { objectPosition: view.region.heroPosition || '50% 40%' },
+        })
+      : null,
     h(
       'div',
       { class: 'frame' },
@@ -204,29 +266,22 @@ export function renderShell(app, view) {
   );
 
   const layout = h('div', { class: 'layout' });
-  const content = h(
-    'div',
-    { class: 'frame' },
+  // The foot of the page: on to the next Region, or back to all of them after the last one.
+  const next = view.nextRegion
+    ? { href: view.nextRegion.href, label: 'Next region', name: view.nextRegion.name }
+    : { href: view.homeHref, label: 'That is the last region', name: 'Back to all regions' };
+  const foot = h(
+    'nav',
+    { class: 'region-next', 'aria-label': 'Next region' },
     h(
-      'div',
-      { class: 'content' },
-      h('div', { class: locked ? 'start-thread is-dashed' : 'start-thread', 'aria-hidden': 'true' }),
-      layout
-    ),
-    // The foot of the page: on to the next Region, or back to all of them after the last one.
-    h(
-      'nav',
-      { class: 'region-next', 'aria-label': 'Next region' },
-      view.nextRegion
-        ? h('a', { class: 'region-next-link', href: view.nextRegion.href }, h('span', { class: 'region-next-label' }, 'Next region'), h('span', { class: 'region-next-name' }, view.nextRegion.name), h('span', { class: 'region-next-arrow', 'aria-hidden': 'true' }, '→'))
-        : h('a', { class: 'region-next-link', href: view.homeHref }, h('span', { class: 'region-next-label' }, 'That is the last region'), h('span', { class: 'region-next-name' }, 'Back to all regions'), h('span', { class: 'region-next-arrow', 'aria-hidden': 'true' }, '→'))
+      'a',
+      { class: 'region-next-link', href: next.href },
+      h('div', { class: 'frame' }, h('span', { class: 'region-next-name' }, next.name), h('span', { class: 'region-next-label' }, next.label))
     )
   );
 
-  app.replaceChildren(hero, content);
-  // The same file and position as the hero, so the browser fetches it once. None for a Locked Region.
-  // A Locked Region gets the shared locked picture (nothing of the Region's own, so nothing to spoil).
-  setBackdrop(app, showImage ? { src: view.region.heroUrl, position: view.region.heroPosition } : siteBackdropFor(locked ? 'locked' : 'default'));
+  app.replaceChildren(hero, h('div', { class: 'frame content' }, layout), foot);
+  setBackdrop(app, backdrop);
   return layout;
 }
 
@@ -270,6 +325,48 @@ function markClasses(entry) {
   else if (!entry.available) parts.push('is-blocked');
   if (entry.isNext && !entry.done) parts.push('is-next');
   return parts.join(' ');
+}
+
+// The mark of an entry: its picture on a round plate (a Collectible) or a square one (a Task), with a small box in
+// the corner that holds the tick. Grey while something is missing, in colour when it can be done, lit when done.
+function mark(entry) {
+  return h(
+    'span',
+    { class: markClasses(entry), 'aria-hidden': 'true' },
+    entryIcon(entry),
+    h('span', { class: 'mark-box' }, svg('svg', { viewBox: '0 0 12 12' }, svg('path', { d: 'M2.4 6.3 L5 8.9 L9.7 3.3' })))
+  );
+}
+
+// The rail of a row: the thread down to the next row, and the mark, which is the done toggle.
+function entryRail(entry, needsId) {
+  const threadClasses = ['entry-thread'];
+  if (entry.done) threadClasses.push('is-clear');
+  else if (!entry.available) threadClasses.push('is-blocked');
+  return h(
+    'div',
+    { class: 'entry-rail' },
+    h('span', { class: threadClasses.join(' '), 'aria-hidden': 'true' }),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'entry-mark',
+        'aria-pressed': String(entry.done === true),
+        'aria-label': entry.name,
+        'aria-describedby': entry.needs ? needsId : null,
+        'data-action': 'toggle-done',
+        'data-id': entry.id,
+        'data-focus-key': `done:${entry.id}`,
+      },
+      mark(entry)
+    )
+  );
+}
+
+// "Step 12", or in words that the entry is off the Route.
+function stepLabel(entry) {
+  return h('span', { class: 'entry-step num' }, entry.onRoute === false ? 'Not on the route' : `Step ${entry.step}`);
 }
 
 // The "Source" link that ends an entry's meta line. Many links share a page, so the name says
@@ -339,18 +436,8 @@ function choiceRow(choice) {
   return h(
     'li',
     { class: 'entry entry--choice' },
-    h(
-      'div',
-      { class: 'entry-rail' },
-      h('span', { class: 'entry-thread', 'aria-hidden': 'true' }),
-      h('span', { class: 'mark mark--knot mark--static mark--choice', 'aria-hidden': 'true' })
-    ),
-    h(
-      'div',
-      { class: 'entry-body choice-plate' },
-      h('p', { class: 'choice-label' }, 'Choice point'),
-      h('p', { class: 'choice-text' }, choiceText(choice), h('a', { href: choice.href }, 'See which before you go on'))
-    )
+    h('p', { class: 'choice-label' }, 'Choice point'),
+    h('p', { class: 'choice-text' }, choiceText(choice), h('a', { href: choice.href }, 'See which before you go on'))
   );
 }
 
@@ -362,25 +449,6 @@ export function entryRow(entry, { idPrefix = '', flagChoice = false } = {}) {
   const rowClasses = ['entry'];
   if (entry.done) rowClasses.push('is-done');
   if (entry.isNext) rowClasses.push('entry--next');
-
-  const threadClasses = ['entry-thread'];
-  if (entry.done) threadClasses.push('is-clear');
-  if (!entry.available) threadClasses.push('is-blocked');
-
-  const toggle = h(
-    'button',
-    {
-      type: 'button',
-      class: 'entry-mark',
-      'aria-pressed': String(entry.done),
-      'aria-label': entry.name,
-      'aria-describedby': entry.needs ? needsId : null,
-      'data-action': 'toggle-done',
-      'data-id': entry.id,
-      'data-focus-key': `done:${entry.id}`,
-    },
-    h('span', { class: markClasses(entry) })
-  );
 
   const meta = h(
     'div',
@@ -401,11 +469,8 @@ export function entryRow(entry, { idPrefix = '', flagChoice = false } = {}) {
     h(
       'div',
       { class: 'entry-head' },
-      h('span', { class: 'entry-name' }, entryIcon(entry), entry.name),
-      // A row off the Route says so in words (not colour only) where other rows show their Step.
-      entry.onRoute === false
-        ? h('span', { class: 'entry-step' }, 'Not on the route')
-        : h('span', { class: 'entry-step num' }, `Step ${entry.step}`)
+      h('span', { class: 'entry-name' }, entry.name),
+      stepLabel(entry)
     ),
     meta,
     h('p', { class: 'entry-how' }, entry.how),
@@ -419,7 +484,7 @@ export function entryRow(entry, { idPrefix = '', flagChoice = false } = {}) {
   return h(
     'li',
     { class: rowClasses.join(' '), id: `${idPrefix}entry-${entry.id}` },
-    h('div', { class: 'entry-rail' }, h('span', { class: threadClasses.join(' '), 'aria-hidden': 'true' }), toggle),
+    entryRail(entry, needsId),
     body
   );
 }
@@ -428,11 +493,7 @@ export function entryRow(entry, { idPrefix = '', flagChoice = false } = {}) {
 
 function lockedChain(view) {
   const rows = view.chain.map((entry) => {
-    const markParts = ['mark', 'mark--static', entry.kind === 'task' ? 'mark--knot' : 'mark--bead'];
-    markParts.push(entry.done ? 'is-done' : 'is-blocked');
-
     const stateText = entry.done ? (entry.kind === 'task' ? 'Done' : 'Collected') : 'Not done yet';
-
     return h(
       'li',
       { class: entry.done ? 'entry is-done' : 'entry' },
@@ -440,12 +501,13 @@ function lockedChain(view) {
         'div',
         { class: 'entry-rail' },
         h('span', { class: entry.done ? 'entry-thread is-clear' : 'entry-thread is-blocked', 'aria-hidden': 'true' }),
-        h('span', { class: markParts.join(' '), 'aria-hidden': 'true' })
+        // Not a button here, and in colour: each of these is something to go and do.
+        mark({ ...entry, available: true })
       ),
       h(
         'div',
         { class: 'entry-body' },
-        h('span', { class: 'entry-name' }, entryIcon(entry), entry.name),
+        h('span', { class: 'entry-name' }, entry.name),
         h('div', { class: 'entry-meta' }, h('span', {}, `${typeLabel(entry.type)} in ${entry.regionName}`), sourceLink(entry)),
         h('p', { class: entry.done ? 'entry-state' : 'entry-state is-missing' }, stateText),
         entry.done ? null : h('p', { class: 'entry-link' }, h('a', { href: entry.regionHref }, `Go to ${entry.regionName}`))
@@ -455,12 +517,8 @@ function lockedChain(view) {
 
   const regionRow = h(
     'li',
-    { class: 'entry entry-region' },
-    h(
-      'div',
-      { class: 'entry-rail' },
-      h('span', { class: 'mark mark--bead mark--static mark--region', 'aria-hidden': 'true' })
-    ),
+    { class: 'entry entry--hidden entry-region' },
+    h('div', { class: 'entry-rail' }, h('span', { class: 'mark mark--bead mark--hidden', 'aria-hidden': 'true' })),
     h(
       'div',
       { class: 'entry-body' },
@@ -469,7 +527,7 @@ function lockedChain(view) {
     )
   );
 
-  return h('ol', { class: 'chain' }, ...rows, regionRow);
+  return h('ol', { class: 'chain entries' }, ...rows, regionRow);
 }
 
 // ---- the side plate
@@ -503,15 +561,15 @@ function sidePlate(view) {
 
   return h(
     'aside',
-    { class: 'plate plate--counts' },
-    h('h2', { class: 'plate-heading' }, 'Your thread here'),
+    { class: 'side' },
+    h('h2', { class: 'plate-heading' }, 'Done here'),
     countBlock('collectibles', 'Collectibles', view.counts.collectibles),
     countBlock('tasks', 'Tasks', view.counts.tasks),
     toggles,
     h(
       'p',
       { class: 'plate-help' },
-      'A bead is a collectible. Most count toward your totals; a few are only tracked and do not. A knot is a task: it adds nothing by itself but opens something else. A dashed thread means something is still missing.'
+      'A round mark is a collectible. Most count toward your totals; a few are only tracked and do not. A square mark is a task: it adds nothing by itself but opens something else. A grey picture means something is still missing.'
     )
   );
 }
@@ -529,48 +587,29 @@ export function switchControl(action, label, checked) {
       'data-focus-key': action,
     }),
     h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
-    h('span', { class: 'switch-text' }, label)
+    h('span', {}, label)
   );
 }
 
-// "1 of 3" with the needle-and-thread bar under it. Options:
-//   needle    draw the needle at the filled end (the Region card leaves it out)
-//   complete  fill the thread in bronze instead of silk (a finished Region)
-//   card      the smaller type of the Region card
-function countBlock(kind, label, count, { needle = true, complete = false, card = false } = {}) {
+// "1 of 3" with a bar under it. kind 'collectibles' is lit; 'tasks' is quiet.
+function countBlock(kind, label, count, { complete = false } = {}) {
   const text = `${count.done} of ${count.total}`;
   const percent = count.total > 0 ? Math.min(100, Math.round((count.done / count.total) * 100)) : 0;
-
-  const needleSvg = needle
-    ? svg(
-        'svg',
-        { class: 'bar-needle', width: 28, height: 18, viewBox: '0 0 28 18', 'aria-hidden': 'true', style: `left: calc(${percent}% - 22px)` },
-        svg('path', { class: 'line', d: 'M3 9 H27' }),
-        svg('ellipse', { class: 'eye', cx: 4.5, cy: 9, rx: 2.3, ry: 3.6 })
-      )
-    : null;
-
-  const barClasses = ['bar', `bar--${kind}`];
-  if (complete) barClasses.push('bar--complete');
-  if (card) barClasses.push('bar--card');
-
   return h(
     'div',
-    { class: card ? 'count-block count-block--card' : 'count-block' },
-    h('div', { class: `count-row count-row--${kind}` }, h('span', {}, label), h('span', { class: 'count-value num' }, text)),
+    { class: `count-block count-block--${kind}${complete ? ' is-complete' : ''}` },
+    h('p', { class: 'count-row' }, h('span', {}, label), h('span', { class: 'count-value num' }, text)),
     h(
       'div',
       {
-        class: barClasses.join(' '),
+        class: 'bar',
         role: 'progressbar',
         'aria-label': `${label}: ${text}`,
         'aria-valuemin': 0,
         'aria-valuemax': count.total,
         'aria-valuenow': count.done,
       },
-      h('div', { class: 'bar-track' }),
-      h('div', { class: 'bar-fill', style: { width: `${percent}%` } }),
-      needleSvg
+      h('div', { class: 'bar-fill', style: { width: `${percent}%` } })
     )
   );
 }
@@ -614,7 +653,7 @@ function otherEntriesText(entries) {
 }
 
 // The list used on Home and in the Route rail. items: [{ id, name, kind, entries, regions }]
-// The mark is hollow (not dashed): a blocker is something the player can do now.
+// The picture is in colour: a blocker is something the player can do now.
 function holdingList(items) {
   return h(
     'ul',
@@ -623,7 +662,7 @@ function holdingList(items) {
       h(
         'li',
         { class: 'holding-item' },
-        h('span', { class: `mark ${item.kind === 'task' ? 'mark--knot' : 'mark--bead'} holding-mark`, 'aria-hidden': 'true' }),
+        mark({ ...item, available: true }),
         h(
           'div',
           {},
@@ -637,38 +676,31 @@ function holdingList(items) {
 
 // ---------------------------------------------------------------------- home
 
-// Hero, and the place the body fills. Built once. Returns the element renderHomeBody fills.
+// The place renderHomeBody fills. Home has no picture of its own: it takes the colours of the Region the next step
+// is in, and shows the Regions themselves.
 export function renderHomeShell(app) {
-  const hero = h(
-    'section',
-    { class: 'hero hero--short hero--home' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h(
-      'div',
-      { class: 'frame' },
-      h('h1', { class: 'hero-title' }, 'Every collectible.', h('br'), 'Every ending.'),
-      h('p', { class: 'hero-intro' }, 'Mark what you have, see what comes next, and see what each locked region still needs.')
-    )
-  );
-
-  const body = h('div', { class: 'content' });
-  app.replaceChildren(hero, h('div', { class: 'frame' }, body));
-  applySiteBackdrop(app);
+  const body = h('div', { class: 'home' });
+  app.replaceChildren(body);
+  const credit = document.getElementById('credit');
+  if (credit) {
+    credit.hidden = false;
+    credit.textContent = `Region pictures: ${BACKDROP_CREDIT}`;
+  }
   return body;
 }
 
-// view: see runHomePage in main.js.
-export function renderHomeBody(body, view) {
+// view: see runHomePage in main.js. `first` is true on the first draw only: the windows light up once.
+export function renderHomeBody(body, view, first) {
+  setWorld(view.next ? view.next.regionId : 'default');
   body.replaceChildren(
-    h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }),
+    h('section', { class: 'now', 'aria-labelledby': 'next-heading' }, h('div', { class: 'frame now-grid' }, ...nextParts(view), totalsPlate(view.totals))),
+    regionsSection(view.regions, first),
     h(
       'div',
-      { class: 'layout layout--home' },
-      h('div', { class: 'home-main' }, nextPlate(view), view.goal ? goalPlate(view.goal) : null, holdingSection(view)),
-      totalsPlate(view.totals)
-    ),
-    regionsSection(view.regions)
+      { class: 'frame home-rest' },
+      h('div', { class: 'home-main' }, view.goal ? goalPlate(view.goal) : null, holdingSection(view)),
+      typesSection(view.totals.byType)
+    )
   );
 }
 
@@ -676,34 +708,31 @@ export function renderHomeBody(body, view) {
 // The guide has no map of its own (Athos, 2026-10-22). Home and the Trackers page both use it.
 export const MAPGENIE_URL = 'https://mapgenie.io/hollow-knight-silksong/';
 
-function nextPlate(view) {
-  const actions = [
-    h('a', { href: view.routeHref }, 'See the whole route'),
-    h('a', { href: MAPGENIE_URL, target: '_blank', rel: 'noopener' }, 'Map on MapGenie'),
-  ];
+// What comes next, as the first thing on the page: its picture, its name as the page's title, and how to do it.
+function nextParts(view) {
+  const routeLink = h('a', { href: view.routeHref }, 'See the whole route');
+  const mapLink = h('a', { href: MAPGENIE_URL, target: '_blank', rel: 'noopener' }, 'Map on MapGenie');
+  const next = view.next;
 
-  if (view.next) {
-    actions.push(h('a', { href: view.next.regionHref }, `Open ${view.next.regionName}`));
-    actions.push(goalButton(view.next));
-    return h(
-      'section',
-      { class: 'next-plate', 'aria-labelledby': 'next-heading' },
-      h('span', { class: 'next-label' }, 'Next on the route'),
-      h('h2', { class: 'next-name', id: 'next-heading' }, view.next.name),
+  if (next) {
+    return [
+      h('div', { class: 'now-picture' }, mark({ ...next, available: true })),
       h(
         'div',
-        { class: 'entry-meta next-meta' },
-        h('span', {}, typeLabel(view.next.type)),
-        h('span', {}, view.next.regionName),
-        h('span', { class: 'num' }, `Step ${view.next.step}`),
-        sourceLink(view.next)
+        { class: 'now-text' },
+        view.fresh
+          ? h('p', { class: 'now-welcome' }, 'This guide puts every collectible and every ending of a run in order. Mark what you finish, and the next step appears here.')
+          : null,
+        h('h1', { class: 'now-name', id: 'next-heading' }, next.name),
+        h('p', { class: 'now-where' }, `Next on the route: step ${next.step}, in ${next.regionName}`),
+        h('p', { class: 'now-how' }, next.how),
+        next.choice
+          ? h('p', { class: 'choice-text choice-text--plate' }, choiceText(next.choice), h('a', { href: next.choice.href }, 'See which before you go on'))
+          : null,
+        h('div', { class: 'button-row' }, h('a', { class: 'button button--primary', href: next.regionHref }, `Open ${next.regionName}`), goalButton(next)),
+        h('p', { class: 'link-row' }, routeLink, mapLink, next.source ? sourceLink(next) : null)
       ),
-      h('p', { class: 'next-how' }, view.next.how),
-      view.next.choice
-        ? h('p', { class: 'choice-text choice-text--plate' }, choiceText(view.next.choice), h('a', { href: view.next.choice.href }, 'See which before you go on'))
-        : null,
-      h('p', { class: 'next-actions' }, ...actions)
-    );
+    ];
   }
 
   // Nothing to point at: say why and where to look instead.
@@ -719,53 +748,39 @@ function nextPlate(view) {
         ? `Every step still open on this run is marked done. ${pluralEntries(view.closedCount)} closed when you chose an ending.`
         : 'Every step on the route so far is marked done. Extras that are not on the route stay on their Region pages.';
   }
-  return h(
-    'section',
-    { class: 'next-plate', 'aria-labelledby': 'next-heading' },
-    h('span', { class: 'next-label' }, 'Next on the route'),
-    h('h2', { class: 'next-name', id: 'next-heading' }, heading),
-    h('p', { class: 'next-how' }, text),
-    h('p', { class: 'next-actions' }, ...actions)
-  );
+  return [
+    h(
+      'div',
+      { class: 'now-text now-text--wide' },
+      h('h1', { class: 'now-name', id: 'next-heading' }, heading),
+      h('p', { class: 'now-how' }, text),
+      h('p', { class: 'link-row' }, routeLink, mapLink)
+    ),
+  ];
 }
 
-// The Home plate for the Goal (docs/CONTRACTS.md section 5). A plain dashed plate, not the stitched one, so
-// "Next on the route" stays the only stitched plate on the page. goal = { name, type, regionName, done, left,
+// The Home plate for the Goal (docs/CONTRACTS.md section 5). goal = { name, type, regionName, done, left,
 // firstAvailable: { name, type, regionName } | null, href }. main.js passes no goal when there is none or
 // when the stored id is no longer in the guide, so the plate never needs an empty state.
 function goalPlate(goal) {
-  const firstColumn = h(
-    'div',
-    {},
-    h('p', { class: 'goal-plate-name' }, goal.name),
-    h('div', { class: 'entry-meta' }, h('span', {}, typeLabel(goal.type)), h('span', {}, goal.regionName)),
-    h(
-      'p',
-      { class: 'goal-plate-count' },
-      goal.done ? 'Done.' : goal.closed ? 'Closed on this run: an ending you reached took it away.' : [h('strong', { class: 'num' }, String(goal.left)), ' left, the goal included.']
-    )
-  );
-  const secondColumn =
-    !goal.done && !goal.closed && goal.firstAvailable
-      ? h(
-          'div',
-          {},
-          h('p', { class: 'goal-plate-label' }, 'Available now'),
-          h('p', { class: 'goal-plate-first' }, goal.firstAvailable.name),
-          h(
-            'div',
-            { class: 'entry-meta' },
-            h('span', {}, typeLabel(goal.firstAvailable.type)),
-            h('span', {}, goal.firstAvailable.regionName)
-          )
-        )
-      : null;
+  let status;
+  if (goal.done) status = 'Done.';
+  else if (goal.closed) status = 'Closed on this run: an ending you reached took it away.';
+  else {
+    const now = goal.firstAvailable ? ` You can do this one now: ${goal.firstAvailable.name}, in ${goal.firstAvailable.regionName}.` : '';
+    status = [h('strong', { class: 'num' }, String(goal.left)), ` left, the goal included.${now}`];
+  }
   return h(
     'section',
     { class: 'plate goal-plate', 'aria-labelledby': 'goal-plate-heading' },
-    h('h2', { class: 'plate-heading', id: 'goal-plate-heading' }, 'Your goal'),
-    h('div', { class: 'goal-plate-body' }, firstColumn, secondColumn),
-    h('p', { class: 'next-actions' }, h('a', { href: goal.href }, goal.done || goal.closed ? 'Open your goal' : 'See everything it needs'))
+    mark({ ...goal, available: true }),
+    h(
+      'div',
+      {},
+      h('h2', { class: 'section-heading', id: 'goal-plate-heading' }, 'Your goal: ', goal.name),
+      h('p', { class: 'plate-text' }, status),
+      h('p', { class: 'link-row' }, h('a', { href: goal.href }, goal.done || goal.closed ? 'Open your goal' : 'See everything it needs'))
+    )
   );
 }
 
@@ -778,235 +793,162 @@ function holdingSection(view) {
     view.holding.length
       ? holdingList(view.holding)
       : h('p', { class: 'section-intro holding-empty' }, 'Nothing is blocked right now.'),
-    h('p', { class: 'holding-more' }, h('a', { href: view.routeHref }, 'See everything on the route'))
   );
 }
 
+// Three counts in large type. A Task count and an Ending count never add to the first one.
 function totalsPlate(totals) {
+  const row = (count, label) => h('p', { class: 'total' }, h('span', { class: 'total-count num' }, `${count.done}`, h('span', {}, ` of ${count.total}`)), ' ', h('span', { class: 'total-label' }, label));
   return h(
     'aside',
-    { class: 'plate plate--counts', 'aria-labelledby': 'thread-heading' },
-    h('h2', { class: 'plate-heading', id: 'thread-heading' }, 'Your thread'),
-    countBlock('collectibles', 'Collectibles', totals.collectibles),
-    countBlock('tasks', 'Tasks', totals.tasks),
-    totals.endings
-      ? h(
-          'div',
-          {},
-          countBlock('tasks', 'Endings', totals.endings),
-          h('p', { class: 'totals-link' }, h('a', { href: totals.endings.href }, 'See what each ending needs'))
-        )
-      : null,
-    totals.byType.length
-      ? h(
-          'div',
-          {},
-          h('h3', { class: 'type-heading' }, 'Collectibles by type'),
-          h(
-            'dl',
-            { class: 'type-list' },
-            ...totals.byType.map((row) =>
-              h('div', { class: 'type-row' }, h('dt', {}, typeLabel(row.type)), h('dd', { class: 'num' }, `${row.done} of ${row.total}`))
-            )
-          )
-        )
-      : null
+    { class: 'totals', 'aria-label': 'Your run' },
+    row(totals.collectibles, 'collectibles'),
+    row(totals.tasks, 'tasks'),
+    totals.endings ? row(totals.endings, h('a', { href: totals.endings.href }, 'endings')) : null
   );
 }
 
-function regionsSection(cards) {
+function typesSection(byType) {
+  if (!byType.length) return null;
+  return h(
+    'section',
+    { 'aria-labelledby': 'types-heading' },
+    h('h2', { class: 'section-heading', id: 'types-heading' }, 'Collectibles by type'),
+    h('div', { class: 'type-list' }, ...byType.map((row) => countBlock('collectibles', typeLabel(row.type), row, { complete: row.done === row.total })))
+  );
+}
+
+// The arcade: one pointed window per Region, side by side across the whole page. A Locked Region is dark glass. An
+// open one shows its picture, lit from the ground up to the share of it that is done.
+function regionsSection(cards, first) {
   return h(
     'section',
     { class: 'regions', 'aria-labelledby': 'regions-heading' },
-    h('h2', { class: 'section-heading section-heading--big', id: 'regions-heading' }, 'Regions'),
     h(
-      'p',
-      { class: 'section-intro section-intro--wide' },
-      'A region opens when you meet what it needs. Entries in regions you have not visited stay hidden until you visit them or choose to show everything.'
+      'div',
+      { class: 'frame regions-head' },
+      h('h2', { class: 'section-heading section-heading--big', id: 'regions-heading' }, 'Regions'),
+      h('p', { class: 'section-intro' }, 'Each window is a region. It opens when you have what it needs and lights up as you finish it.')
     ),
     cards.length
-      ? h('ul', { class: 'region-grid' }, ...cards.map((card) => h('li', {}, regionCard(card))))
-      : h('p', { class: 'section-intro' }, 'The guide has no regions yet.')
+      ? h('ul', { class: first ? 'arcade is-lighting' : 'arcade' }, ...cards.map(regionWindow))
+      : h('p', { class: 'frame section-intro' }, 'The guide has no regions yet.')
   );
 }
 
 const CARD_LABELS = {
   complete: 'Complete',
   visited: 'Visited',
-  available: 'Available',
+  available: 'Available, not visited yet',
   locked: 'Locked',
   empty: 'Not in the guide yet',
 };
 
-// One Region card, in exactly one of five states. card: see regionCard in main.js.
-function regionCard(card) {
-  const stateRow = h(
-    'div',
-    { class: 'card-state' },
-    card.state === 'empty' ? null : h('span', { class: `state-dot state-dot--${card.state}`, 'aria-hidden': 'true' }),
-    CARD_LABELS[card.state]
+// One window, in exactly one of five states. card: see regionCard in main.js.
+function regionWindow(card, index) {
+  // A Region with no Collectibles is measured by its Tasks, so the window still has something to light.
+  const useTasks = card.collectibles.total === 0;
+  const count = useTasks ? card.tasks : card.collectibles;
+  let lit = 0;
+  if (card.state === 'complete') lit = 1;
+  else if (card.state === 'visited' && count.total > 0) lit = count.done / count.total;
+
+  let detail = null;
+  if (card.state === 'complete' || card.state === 'visited') detail = `${count.done} of ${count.total} ${useTasks ? 'tasks' : 'collectibles'}`;
+  else if (card.state === 'locked') detail = card.needs;
+
+  const classes = `window window--${card.state}`;
+  const inner = [
+    h(
+      'span',
+      { class: 'window-glass', 'aria-hidden': 'true' },
+      card.heroUrl ? h('img', { src: card.heroUrl, alt: '', decoding: 'async' }) : null,
+      h('span', { class: 'window-shade', style: { height: `${Math.round((1 - lit) * 100)}%`, animationDelay: `${index * 35}ms` } })
+    ),
+    h('span', { class: 'window-spine', 'aria-hidden': 'true' }, card.name),
+    h(
+      'span',
+      { class: 'window-info' },
+      h('span', { class: 'window-name' }, card.name),
+      h('span', { class: 'window-state' }, card.hasNext ? `${CARD_LABELS[card.state]}. The next step is here` : CARD_LABELS[card.state]),
+      detail ? h('span', { class: 'window-detail num' }, detail) : null
+    ),
+  ];
+  return h(
+    'li',
+    { class: card.hasNext ? 'is-here' : null, 'data-world': card.state === 'locked' || card.state === 'empty' ? null : card.id },
+    // Dark glass takes the page's colours: a Locked Region does not show its own yet.
+    // A Region with no entries has nothing to open, so its window is not a link.
+    card.state === 'empty' ? h('div', { class: classes }, ...inner) : h('a', { class: classes, href: card.href }, ...inner)
   );
-
-  const parts = [stateRow, h('h3', { class: 'card-name' }, card.name)];
-
-  if (card.state === 'complete' || card.state === 'visited') {
-    // A Region with no Collectibles shows its Tasks, so the card still has a count to read.
-    const useTasks = card.collectibles.total === 0;
-    parts.push(
-      useTasks
-        ? countBlock('tasks', 'Tasks', card.tasks, { needle: false, card: true })
-        : countBlock('collectibles', 'Collectibles', card.collectibles, { needle: false, card: true, complete: card.state === 'complete' })
-    );
-  } else if (card.state === 'available') {
-    parts.push(h('p', { class: 'card-note' }, 'Not visited yet. Its entries are hidden.'));
-  } else if (card.state === 'locked') {
-    if (card.needs) parts.push(h('p', { class: 'card-needs' }, card.needs));
-    parts.push(h('p', { class: 'card-note' }, 'Its entries stay hidden.'));
-  } else {
-    parts.push(h('p', { class: 'card-note' }, 'Its entries ship in a later batch.'));
-  }
-  if (card.hasNext) parts.push(h('p', { class: 'card-next' }, 'Next on the route is here'));
-
-  const thumb = card.heroUrl
-    ? h(
-        'div',
-        { class: 'card-thumb' },
-        h('img', { src: card.heroUrl, alt: '', loading: 'lazy', style: { objectPosition: card.heroPosition } })
-      )
-    : null;
-
-  const classes = `region-card region-card--${card.state}${card.hasNext ? ' region-card--next' : ''}`;
-  const inner = [thumb, h('div', { class: 'card-body' }, ...parts)];
-  // A Region with no entries has nothing to open, so its card is not a link.
-  return card.state === 'empty' ? h('div', { class: classes }, ...inner) : h('a', { class: classes, href: card.href }, ...inner);
 }
 
 // --------------------------------------------------------------------- route
 
 // Hero, and the layout renderRouteBody fills. Built once. Returns the layout element.
 export function renderRouteShell(app) {
-  const hero = h(
-    'section',
-    { class: 'hero hero--short' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h(
-      'div',
-      { class: 'frame' },
-      h('h1', { class: 'hero-title' }, 'Route'),
-      h('p', { class: 'hero-intro' }, 'Every step across all regions, in order. Anything waiting on something else shows what it needs.')
-    )
-  );
-
-  const layout = h('div', { class: 'layout layout--route' });
-  app.replaceChildren(
-    hero,
-    h('div', { class: 'frame' }, h('div', { class: 'content' }, h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }), layout))
-  );
+  const layout = h('div', { class: 'route' });
+  app.replaceChildren(pageHero('Route', 'Every step across all regions, in order. Anything waiting on something else shows what it needs.'), layout);
   applySiteBackdrop(app);
   return layout;
 }
 
-// view: see runRoutePage in main.js. The rail comes first in the document so keyboard users meet
-// the filters before the list; CSS puts it on the right on a wide screen.
+// view: see runRoutePage in main.js. The filters come before the list, for the eye and for the keyboard.
 export function renderRouteBody(layout, view) {
-  layout.replaceChildren(routeRail(view), routeList(view));
+  layout.replaceChildren(routeControls(view), ...routeList(view));
 }
 
-function routeRail(view) {
+function routeControls(view) {
   return h(
-    'aside',
-    { class: 'plate plate--rail route-rail', 'aria-labelledby': 'filters-heading' },
-    h('h2', { class: 'plate-heading', id: 'filters-heading' }, 'Show on the route'),
-    h(
-      'div',
-      { class: 'toggles' },
-      switchControl('only-now', 'Only what I can do now', view.onlyNow),
-      switchControl('hide-done', 'Hide finished steps', view.hideDone),
-      switchControl('show-all', 'Show everything, spoilers included', view.showAll)
-    ),
-    // The Route is long: this is the way back to where the player is in it.
-    view.next ? h('p', { class: 'rail-jump' }, h('a', { href: `#entry-${view.next.id}`, 'data-focus-key': 'jump-next' }, `Go to the next step: ${view.next.name}`)) : null,
+    'div',
+    { class: 'frame route-controls' },
     h(
       'section',
-      { class: 'rail-section', 'aria-labelledby': 'rail-holding-heading' },
-      h('h2', { class: 'plate-subheading', id: 'rail-holding-heading' }, 'Holding you up'),
-      view.holding.length
-        ? holdingList(view.holding)
-        : h('p', { class: 'plate-help' }, 'Nothing is blocked right now.')
+      { 'aria-labelledby': 'filters-heading' },
+      h('h2', { class: 'section-heading', id: 'filters-heading' }, 'Show on the route'),
+      h(
+        'div',
+        { class: 'toggles' },
+        switchControl('only-now', 'Only what I can do now', view.onlyNow),
+        switchControl('hide-done', 'Hide finished steps', view.hideDone),
+        switchControl('show-all', 'Show everything, spoilers included', view.showAll)
+      ),
+      // The Route is long: this is the way to where the player is in it.
+      view.next
+        ? h('a', { class: 'button button--primary rail-jump', href: `#entry-${view.next.id}`, 'data-focus-key': 'jump-next' }, `Go to the next step: ${view.next.name}`)
+        : null
+    ),
+    h(
+      'section',
+      { 'aria-labelledby': 'rail-holding-heading' },
+      h('h2', { class: 'section-heading', id: 'rail-holding-heading' }, 'Holding you up'),
+      view.holding.length ? holdingList(view.holding) : h('p', { class: 'plate-help' }, 'Nothing is blocked right now.')
     )
   );
 }
 
-// The legend sits after the list (DESIGN.md section 6), on a phone too. It used to be the rail's last
-// line, but the rail comes first on a phone, which put the legend above the list.
-function routeLegend() {
-  return h(
-    'p',
-    { class: 'plate-help route-legend' },
-    'A bead is a collectible. Most count toward your totals; a few are only tracked and do not. A knot is a task: it adds nothing by itself but opens something else. A dashed thread means something is still missing.'
-  );
-}
-
 function routeList(view) {
-  if (!view.hasEntries) {
-    return h('div', { class: 'main-column' }, h('p', { class: 'plate-text' }, 'The guide has no entries yet.'));
-  }
-  if (view.groups.length === 0) {
-    return h('div', { class: 'main-column' }, h('p', { class: 'plate-text' }, 'No steps match these choices. Turn one off to see more.'));
-  }
-  return h(
-    'div',
-    { class: 'main-column route-list' },
-    ...view.groups.map((group, i) => routeGroup(group, i === view.groups.length - 1)),
-    routeLegend()
-  );
+  if (!view.hasEntries) return [h('p', { class: 'frame plate-text' }, 'The guide has no entries yet.')];
+  if (view.groups.length === 0) return [h('p', { class: 'frame plate-text' }, 'No steps match these choices. Turn one off to see more.')];
+  return [
+    ...view.groups.map(routeGroup),
+    h('p', { class: 'frame route-legend' }, 'A round mark is a collectible. Most count toward your totals; a few are only tracked and do not. A square mark is a task: it adds nothing by itself but opens something else. A grey picture means something is still missing.'),
+  ];
 }
 
-function routeGroup(group, isLast) {
-  const range =
-    group.firstStep === group.lastStep ? `Step ${group.firstStep}` : `Steps ${group.firstStep} to ${group.lastStep}`;
-  const headingId = `group-${group.regionId}-${group.firstStep}`;
-
-  const hidden = group.hiddenCount
-    ? h(
-        'li',
-        { class: 'entry entry--hidden' },
-        h(
-          'div',
-          { class: 'entry-rail' },
-          h('span', { class: 'entry-thread', 'aria-hidden': 'true' }),
-          h('span', { class: 'mark mark--bead mark--static mark--region', 'aria-hidden': 'true' })
-        ),
-        h(
-          'div',
-          { class: 'entry-body' },
-          h(
-            'p',
-            { class: 'entry-note' },
-            group.locked
-              ? `${pluralEntries(group.hiddenCount)} hidden. They appear once this region is open and you visit it.`
-              : `${group.rows.length ? 'And ' : ''}${pluralEntries(group.hiddenCount)} hidden until you visit this region.`
-          )
-        )
-      )
-    : null;
-
-  return h(
-    'section',
-    { class: isLast ? 'route-group is-last' : 'route-group', 'aria-labelledby': headingId },
-    h(
-      'div',
-      { class: 'route-head' },
-      h('div', { class: 'entry-rail' }, h('span', { class: 'entry-thread', 'aria-hidden': 'true' })),
-      h(
-        'div',
-        { class: 'route-head-body' },
-        // The Region name is the link to its page (T31); the accessible name is the name itself.
-        h('h2', { class: 'route-name', id: headingId }, h('a', { href: group.href }, group.name)),
-        h('span', { class: 'route-meta' }, h('span', { class: 'num' }, range))
-      )
-    ),
+function routeGroup(group) {
+  const range = group.firstStep === group.lastStep ? `Step ${group.firstStep}` : `Steps ${group.firstStep} to ${group.lastStep}`;
+  let hidden = null;
+  if (group.hiddenCount) {
+    hidden = hiddenRow(
+      group.locked
+        ? `${pluralEntries(group.hiddenCount)} hidden. They appear once this region is open and you visit it.`
+        : `${group.rows.length ? 'And ' : ''}${pluralEntries(group.hiddenCount)} hidden until you visit this region.`
+    );
+  }
+  return regionBand(
+    { ...group, headingId: `group-${group.regionId}-${group.firstStep}`, meta: range },
+    'h2',
     h('ol', { class: 'entries' }, ...group.rows.flatMap(entryRows), hidden)
   );
 }
@@ -1036,34 +978,13 @@ export function syncText(status) {
 // changes) and the message line (never rebuilt, so its aria-live announcements are not lost).
 // Returns { plate, message }.
 export function renderAccountShell(app) {
-  const hero = h(
-    'section',
-    { class: 'hero hero--short' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h(
-      'div',
-      { class: 'frame' },
-      h('h1', { class: 'hero-title' }, 'Account and backup'),
-      h('p', { class: 'hero-intro' }, 'Your progress is saved on this device. Sign in to keep it in sync everywhere.')
-    )
-  );
-
   const plate = h('section', { class: 'plate', 'aria-labelledby': 'account-heading' });
   const message = h('p', { class: 'form-message', 'aria-live': 'polite' });
-  const content = h(
-    'div',
-    { class: 'frame' },
-    h(
-      'div',
-      { class: 'content' },
-      h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }),
-      h('div', { class: 'account-column' }, plate, message)
-    )
+  pageLayout(
+    app,
+    pageHero('Account and backup', 'Your progress is saved on this device. Sign in to keep it in sync everywhere.'),
+    h('div', { class: 'account-column' }, plate, message)
   );
-
-  app.replaceChildren(hero, content);
-  applySiteBackdrop(app);
   return { plate, message };
 }
 
@@ -1222,56 +1143,25 @@ function signedInParts(view) {
 // The Trackers page: a short hero, a row of tabs, one panel for the selected tab and a side plate.
 // Built once. Returns the three elements renderTrackersBody fills.
 export function renderTrackersShell(app) {
-  const hero = h(
-    'section',
-    { class: 'hero hero--short' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h(
-      'div',
-      { class: 'frame' },
-      h('h1', { class: 'hero-title' }, 'Trackers'),
-      h(
-        'p',
-        { class: 'hero-intro' },
-        'Mark what you have, one type at a time. Each tab keeps its own count; the 100 percent count stays on Home.'
-      )
-    )
-  );
-
   const tabs = h('div', { class: 'tk-tabs', role: 'tablist', 'aria-label': 'Trackers' });
-  const main = h('div', { class: 'main-column' });
-  const rail = h('aside', { class: 'plate plate--rail', 'aria-label': 'Plan and options' });
-  app.replaceChildren(
-    hero,
-    h(
-      'div',
-      { class: 'frame' },
-      h(
-        'div',
-        { class: 'content' },
-        h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }),
-        tabs,
-        h('div', { class: 'layout' }, main, rail)
-      )
-    )
-  );
-  applySiteBackdrop(app);
+  const main = h('div', {});
+  const rail = h('aside', { class: 'tk-plan', 'aria-label': 'Plan and options' });
+  pageLayout(app, pageHero('Trackers', 'Everything there is to find, one type at a time. Press a picture when you have it.'), tabs, main, rail);
   return { tabs, main, rail };
 }
 
 // view: see runTrackersPage in trackers-page.js.
 export function renderTrackersBody(parts, view) {
   parts.tabs.replaceChildren(...view.tabs.map(trackerTab));
-  parts.main.replaceChildren(trackerPanel(view.panel));
+  parts.main.replaceChildren(trackerPanel(view.panel, switchControl('show-all', 'Show everything, spoilers included', view.showAll)));
   parts.rail.replaceChildren(
     h(
       'div',
       { class: 'rail-section' },
-      h('h2', { class: 'plate-heading' }, 'Plan with what you have'),
+      h('h2', { class: 'section-heading' }, 'Plan with what you have'),
       h(
         'ul',
-        { class: 'holding-list' },
+        { class: 'holding-list tk-plan-list' },
         h(
           'li',
           { class: 'holding-item' },
@@ -1315,11 +1205,10 @@ export function renderTrackersBody(parts, view) {
         )
       )
     ),
-    h('div', { class: 'toggles' }, switchControl('show-all', 'Show everything, spoilers included', view.showAll)),
     h(
       'p',
       { class: 'plate-help' },
-      'A bead is something you can obtain. A knot is a task: it adds nothing by itself but opens something else. Not counted means an entry is tracked here but does not add to the 100 percent count on Home.'
+      'A round mark is something you can obtain. A square mark is a task: it adds nothing by itself but opens something else. Not counted means an entry is tracked here but does not add to the 100 percent count on Home.'
     )
   );
 }
@@ -1331,7 +1220,6 @@ function trackerTab(tab) {
     count = 'Not in the guide yet';
   } else {
     count = [
-      tab.state === 'complete' ? h('span', { class: 'state-dot state-dot--complete', 'aria-hidden': 'true' }) : null,
       h('span', { class: 'num' }, `${tab.done} of ${tab.total}`),
       tab.state === 'complete' ? h('span', { class: 'visually-hidden' }, ' complete') : null,
     ];
@@ -1355,7 +1243,7 @@ function trackerTab(tab) {
   );
 }
 
-function trackerPanel(panel) {
+function trackerPanel(panel, showAllSwitch) {
   const attrs = { class: 'tk-panel', role: 'tabpanel', id: 'tracker-panel', 'aria-labelledby': `tab-${panel.id}`, tabindex: '-1' };
 
   if (panel.empty) {
@@ -1374,71 +1262,52 @@ function trackerPanel(panel) {
   const complete = panel.state === 'complete';
   let stateLine = null;
   if (complete) {
-    stateLine = h('span', { class: 'tk-state' }, h('span', { class: 'state-dot state-dot--complete', 'aria-hidden': 'true' }), 'Complete');
+    stateLine = h('span', { class: 'tk-state is-complete' }, 'Complete');
   } else if (panel.state === 'nothing') {
     stateLine = h('span', { class: 'tk-state' }, 'Nothing marked yet');
   }
 
-  // A finished tab is bronze whatever it holds. Otherwise the bar is silk when something here counts toward
-  // 100 percent, and quiet (ash) when nothing does.
+  // The bar is lit when something here counts toward 100 percent, and quiet when nothing does.
   const kind = complete || panel.hasCounted ? 'collectibles' : 'tasks';
 
   return h(
     'section',
     attrs,
-    h('div', { class: 'tk-panel-head' }, h('h2', { class: 'tk-panel-title' }, panel.label), stateLine),
     h(
       'div',
-      { class: 'tk-summary' },
-      countBlock(kind, 'Done', { done: panel.done, total: panel.total }, { needle: !complete, complete })
+      { class: 'tk-panel-head' },
+      h('h2', { class: 'tk-panel-title' }, panel.label, stateLine),
+      h('div', { class: 'tk-summary' }, countBlock(kind, 'Done', { done: panel.done, total: panel.total }, { complete }), h('p', { class: 'tk-note' }, panel.note)),
+      showAllSwitch
     ),
-    h('p', { class: 'tk-note' }, panel.note),
-    ...panel.groups.map(trackerGroup)
+    ...panel.groups.map((group) => trackerGroup(group, panel.label))
   );
 }
 
-// One group of a tab: an optional sub-heading, then its entries on the thread. Each group is its own list,
+// One group of a tab: an optional sub-heading, then its entries side by side. Each group is its own list,
 // so a screen reader hears the list under the right heading.
-function trackerGroup(group) {
+// A heading that would only repeat the tab's own title is left out.
+function trackerGroup(group, panelLabel) {
   return h(
     'div',
     { class: 'tk-group' },
-    group.heading ? h('h3', { class: 'tk-group-title' }, group.heading) : null,
-    h('ol', { class: 'entries tk-list' }, ...group.rows.map(trackerRow), group.hiddenCount ? trackerHiddenRow(group) : null)
+    group.heading && group.heading !== panelLabel ? h('h3', { class: 'tk-group-title' }, group.heading) : null,
+    h('ol', { class: 'tk-list' }, ...group.rows.map(trackerRow), group.hiddenCount ? trackerHiddenRow(group) : null)
   );
 }
 
-// One entry on the thread. The Region name links to its page (T31, as on the Route), so there is no
+// One entry. The Region name links to its page (T31, as on the Route), so there is no
 // separate "Open region" link.
 function trackerRow(entry) {
   const needsId = `needs-${entry.id}`;
-  const threadClasses = ['entry-thread'];
-  if (entry.done) threadClasses.push('is-clear');
-  if (!entry.available) threadClasses.push('is-blocked');
-
-  const toggle = h(
-    'button',
-    {
-      type: 'button',
-      class: 'entry-mark',
-      'aria-pressed': String(entry.done),
-      'aria-label': entry.name,
-      'aria-describedby': entry.needs ? needsId : null,
-      'data-action': 'toggle-done',
-      'data-id': entry.id,
-      'data-focus-key': `done:${entry.id}`,
-    },
-    h('span', { class: markClasses(entry) })
-  );
-
   return h(
     'li',
     { class: entry.done ? 'entry is-done' : 'entry' },
-    h('div', { class: 'entry-rail' }, h('span', { class: threadClasses.join(' '), 'aria-hidden': 'true' }), toggle),
+    entryRail(entry, needsId),
     h(
       'div',
       { class: 'entry-body' },
-      h('div', { class: 'entry-head' }, h('span', { class: 'entry-name' }, entryIcon(entry), entry.name)),
+      h('div', { class: 'entry-head' }, h('span', { class: 'entry-name' }, entry.name)),
       h(
         'div',
         { class: 'entry-meta' },
@@ -1461,18 +1330,7 @@ function trackerRow(entry) {
 
 // Entries in Regions the player has not visited: a count, no names (the spoiler rule of the Region page).
 function trackerHiddenRow(group) {
-  const text = `${pluralEntries(group.hiddenCount)} hidden until you visit ${group.hiddenRegions === 1 ? 'its region' : 'their regions'}.`;
-  return h(
-    'li',
-    { class: 'entry entry--hidden' },
-    h(
-      'div',
-      { class: 'entry-rail' },
-      h('span', { class: 'entry-thread', 'aria-hidden': 'true' }),
-      h('span', { class: 'mark mark--bead mark--static mark--region', 'aria-hidden': 'true' })
-    ),
-    h('div', { class: 'entry-body' }, h('p', { class: 'entry-note' }, text))
-  );
+  return hiddenRow(`${pluralEntries(group.hiddenCount)} hidden until you visit ${group.hiddenRegions === 1 ? 'its region' : 'their regions'}.`);
 }
 
 // ------------------------------------------------------------------ rosaries
@@ -1489,85 +1347,51 @@ export function rosaryText(n) {
 
 // The Rosaries page: a short hero and the layout renderRosariesBody fills. Built once.
 export function renderRosariesShell(app) {
-  const hero = h(
-    'section',
-    { class: 'hero hero--short' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h(
-      'div',
-      { class: 'frame' },
-      h('h1', { class: 'hero-title' }, 'Rosaries'),
-      h('p', { class: 'hero-intro' }, 'Tick the shop entries you have bought. The page adds up what the rest still costs.')
-    )
-  );
-
-  const layout = h('div', { class: 'layout layout--route' });
-  app.replaceChildren(
-    hero,
-    h('div', { class: 'frame' }, h('div', { class: 'content' }, h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }), layout))
-  );
+  const layout = h('div', { class: 'route' });
+  app.replaceChildren(pageHero('Rosaries', 'Tick the shop entries you have bought. The page adds up what the rest still costs.'), layout);
   applySiteBackdrop(app);
   return layout;
 }
 
-// view: see runRosariesPage in rosaries-page.js. The rail is first in the document, as on the Route page, so
-// the total comes before the list; CSS puts it on the right on a wide screen.
+// view: see runRosariesPage in rosaries-page.js. The total comes before the list.
 export function renderRosariesBody(layout, view) {
   if (view.empty) {
-    layout.className = 'layout layout--side-only';
     layout.replaceChildren(
       h(
-        'aside',
-        { class: 'plate' },
-        h('h2', { class: 'plate-heading' }, 'Not in the guide yet'),
-        h('p', { class: 'plate-text' }, 'Shop entries and their prices ship in a later batch. Until then there is nothing to add up.'),
-        h('p', {}, h('a', { href: view.trackersHref }, 'Back to all trackers'))
+        'div',
+        { class: 'frame content' },
+        h(
+          'section',
+          { class: 'plate' },
+          h('h2', { class: 'plate-heading' }, 'Not in the guide yet'),
+          h('p', { class: 'plate-text' }, 'Shop entries and their prices ship in a later batch. Until then there is nothing to add up.'),
+          h('p', {}, h('a', { href: view.trackersHref }, 'Back to all trackers'))
+        )
       )
     );
     return;
   }
-  layout.className = 'layout layout--route';
-  layout.replaceChildren(rosariesRail(view), rosariesMain(view));
-}
-
-function rosariesRail(view) {
-  return h(
-    'aside',
-    { class: 'plate plate--rail route-rail', 'aria-labelledby': 'need-heading' },
+  layout.replaceChildren(
+    h('div', { class: 'frame rosaries-top' }, rosariesTotal(view), nextToBuy(view)),
+    h('h2', { class: 'visually-hidden' }, 'Shops by region'),
+    ...view.groups.map(rosariesGroup),
     h(
-      'div',
-      { class: 'rail-section' },
-      h('h2', { class: 'plate-heading', id: 'need-heading' }, 'Still needed'),
-      h(
-        'div',
-        {},
-        h('p', { class: view.need === 0 ? 'tk-need tk-need-zero' : 'tk-need' }, h('span', { class: 'num' }, formatRosaries(view.need))),
-        h('p', { class: 'tk-need-label' }, view.needLabel)
-      ),
-      countBlock('collectibles', 'Bought', view.bought, { needle: !view.complete, complete: view.complete }),
-      h(
-        'p',
-        { class: 'plate-help' },
-        'The total follows what you tick and is worked out from the prices. You never type it. It counts entries you cannot buy yet too.'
-      )
-    ),
-    h('div', { class: 'toggles' }, switchControl('show-all', 'Show everything, spoilers included', view.showAll))
+      'p',
+      { class: 'frame route-legend' },
+      'Tick an entry when you buy it. A round mark is a collectible and a square mark is a task. Entries marked Not counted are tracked here but do not add to the 100 percent count on Home.'
+    )
   );
 }
 
-function rosariesMain(view) {
+function rosariesTotal(view) {
   return h(
-    'div',
-    { class: 'main-column' },
-    nextToBuy(view),
-    h('h2', { class: 'list-heading list-heading--spaced' }, 'Shops by region'),
-    ...view.groups.map((group, i) => rosariesGroup(group, i === view.groups.length - 1)),
-    h(
-      'p',
-      { class: 'route-legend plate-help' },
-      'Tick an entry when you buy it. A bead is a Collectible and a knot is a Task. Entries marked Not counted are tracked here but do not add to the 100 percent count on Home.'
-    )
+    'section',
+    { 'aria-labelledby': 'need-heading' },
+    h('h2', { class: 'section-heading', id: 'need-heading' }, 'Still needed'),
+    h('p', { class: 'tk-need num' }, formatRosaries(view.need)),
+    h('p', { class: 'plate-text' }, view.needLabel),
+    countBlock('collectibles', 'Bought', view.bought, { complete: view.complete }),
+    switchControl('show-all', 'Show everything, spoilers included', view.showAll)
   );
 }
 
@@ -1578,34 +1402,34 @@ function nextToBuy(view) {
   if (next) {
     return h(
       'section',
-      { class: 'next-plate tk-next', 'aria-labelledby': 'next-buy-heading' },
-      h('p', { class: 'next-label' }, 'Next to buy'),
-      h('h2', { class: 'next-name', id: 'next-buy-heading' }, next.name),
+      { class: 'plate tk-next', 'aria-labelledby': 'next-buy-heading' },
+      h('h2', { class: 'section-heading', id: 'next-buy-heading' }, 'Next to buy'),
+      h('div', { class: 'tk-next-head' }, mark({ ...next, available: true }), h('p', { class: 'next-name' }, next.name)),
       h(
         'div',
-        { class: 'entry-meta next-meta' },
+        { class: 'entry-meta' },
         h('span', {}, typeLabel(next.type)),
         h('span', {}, next.regionName),
         next.uncounted ? h('span', { class: 'flag-uncounted' }, 'Not counted') : null,
         sourceLink(next)
       ),
       h('p', { class: 'tk-price-line' }, `${rosaryText(next.price)}. Buying it leaves ${formatRosaries(next.leaves)} still needed.`),
-      h('p', { class: 'next-how' }, 'The first shop entry in route order that you can buy now and have not bought.'),
+      h('p', { class: 'plate-text' }, 'The first shop entry in route order that you can buy now and have not bought.'),
       h(
         'div',
-        { class: 'next-actions' },
+        { class: 'button-row' },
         h(
           'button',
           {
             type: 'button',
-            class: 'button button--secondary',
+            class: 'button button--primary',
             'data-action': 'toggle-done',
             'data-id': next.id,
             'data-focus-key': 'next-buy',
           },
           'Mark as bought'
         ),
-        h('a', { href: next.regionHref }, `Open ${next.regionName}`)
+        h('a', { class: 'button button--secondary', href: next.regionHref }, `Open ${next.regionName}`)
       )
     );
   }
@@ -1613,87 +1437,40 @@ function nextToBuy(view) {
   if (view.complete) {
     return h(
       'section',
-      { class: 'tk-done-plate', 'aria-labelledby': 'next-buy-heading' },
-      h('p', { class: 'next-label' }, 'Next to buy'),
+      { class: 'plate tk-next', 'aria-labelledby': 'next-buy-heading' },
       h('h2', { class: 'next-name', id: 'next-buy-heading', tabindex: '-1' }, 'Nothing left to buy'),
-      h('p', { class: 'next-how' }, 'Every shop entry in the guide is marked as bought.')
+      h('p', { class: 'plate-text' }, 'Every shop entry in the guide is marked as bought.')
     );
   }
 
   // Entries are left, but each one needs something else first.
   return h(
     'section',
-    { class: 'next-plate tk-next', 'aria-labelledby': 'next-buy-heading' },
-    h('p', { class: 'next-label' }, 'Next to buy'),
+    { class: 'plate tk-next', 'aria-labelledby': 'next-buy-heading' },
     h('h2', { class: 'next-name', id: 'next-buy-heading', tabindex: '-1' }, 'Nothing you can buy yet'),
-    h('p', { class: 'next-how' }, 'Every shop entry that is left needs something else first. The entries below say what.')
+    h('p', { class: 'plate-text' }, 'Every shop entry that is left needs something else first. The entries below say what.')
   );
 }
 
-function rosariesGroup(group, isLast) {
-  const headingId = `shop-${group.id}`;
-  const hidden = group.hiddenNote
-    ? h(
-        'li',
-        { class: 'entry entry--hidden' },
-        h(
-          'div',
-          { class: 'entry-rail' },
-          h('span', { class: 'entry-thread', 'aria-hidden': 'true' }),
-          h('span', { class: 'mark mark--bead mark--static mark--region', 'aria-hidden': 'true' })
-        ),
-        h('div', { class: 'entry-body' }, h('p', { class: 'entry-note' }, group.hiddenNote))
-      )
-    : null;
-
-  return h(
-    'section',
-    { class: isLast ? 'route-group tk-group is-last' : 'route-group tk-group', 'aria-labelledby': headingId },
-    h(
-      'div',
-      { class: 'route-head' },
-      h('div', { class: 'entry-rail' }, h('span', { class: 'entry-thread', 'aria-hidden': 'true' })),
-      h(
-        'div',
-        { class: 'route-head-body' },
-        h('h3', { class: 'route-name', id: headingId }, h('a', { href: group.href }, group.name)),
-        h('span', { class: 'route-meta' }, h('span', { class: 'num' }, group.meta))
-      )
-    ),
-    h('ol', { class: 'entries' }, ...group.rows.map(rosaryRow), hidden)
+function rosariesGroup(group) {
+  return regionBand(
+    { ...group, regionId: group.id, headingId: `shop-${group.id}` },
+    'h3',
+    h('ol', { class: 'entries' }, ...group.rows.map(rosaryRow), group.hiddenNote ? hiddenRow(group.hiddenNote) : null)
   );
 }
 
 // One shop entry: name and price on the first line, then type, flags and what it needs.
 function rosaryRow(entry) {
   const needsId = `needs-${entry.id}`;
-  const threadClasses = ['entry-thread'];
-  if (entry.done) threadClasses.push('is-clear');
-  if (!entry.available) threadClasses.push('is-blocked');
-
-  const toggle = h(
-    'button',
-    {
-      type: 'button',
-      class: 'entry-mark',
-      'aria-pressed': String(entry.done),
-      'aria-label': entry.name,
-      'aria-describedby': entry.needs ? needsId : null,
-      'data-action': 'toggle-done',
-      'data-id': entry.id,
-      'data-focus-key': `done:${entry.id}`,
-    },
-    h('span', { class: markClasses(entry) })
-  );
-
   return h(
     'li',
     { class: entry.done ? 'entry is-done' : 'entry' },
-    h('div', { class: 'entry-rail' }, h('span', { class: threadClasses.join(' '), 'aria-hidden': 'true' }), toggle),
+    entryRail(entry, needsId),
     h(
       'div',
       { class: 'entry-body' },
-      h('div', { class: 'entry-head tk-head' }, h('span', { class: 'entry-name' }, entryIcon(entry), entry.name), h('span', { class: 'tk-price num' }, rosaryText(entry.price))),
+      h('div', { class: 'entry-head tk-head' }, h('span', { class: 'entry-name' }, entry.name), h('span', { class: 'tk-price num' }, rosaryText(entry.price))),
       h(
         'div',
         { class: 'entry-meta' },
@@ -1714,31 +1491,16 @@ function rosaryRow(entry) {
 // renderBuildsBody changes (the hero's intro line differs when no Crest is owned).
 export function renderBuildsShell(app) {
   const intro = h('p', { class: 'hero-intro' });
-  const hero = h(
-    'section',
-    { class: 'hero hero--short' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h('div', { class: 'frame' }, h('h1', { class: 'hero-title' }, 'Builds'), intro)
-  );
-
-  const layout = h('div', { class: 'layout layout--route' });
-  app.replaceChildren(
-    hero,
-    h('div', { class: 'frame' }, h('div', { class: 'content' }, h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }), layout))
-  );
-  applySiteBackdrop(app);
+  const layout = h('div', {});
+  pageLayout(app, pageHero('Builds', intro), layout);
   return { layout, intro };
 }
 
-// view: see runBuildsPage in builds-page.js. Like the Rosaries page, the rail (the Crest list) comes first in
-// the document, so a keyboard or screen reader user chooses the Crest before reading its slots; CSS puts it on
-// the right on a wide screen.
+// view: see runBuildsPage in builds-page.js. The Crests come first, so everyone chooses one before reading its slots.
 export function renderBuildsBody(parts, view) {
   parts.intro.textContent = view.intro;
 
   if (view.noCrest) {
-    parts.layout.className = 'layout layout--route';
     parts.layout.replaceChildren(
       h(
         'div',
@@ -1755,31 +1517,24 @@ export function renderBuildsBody(parts, view) {
     return;
   }
 
-  parts.layout.className = 'layout layout--route';
-  parts.layout.replaceChildren(buildsRail(view), buildsMain(view.crest));
+  parts.layout.replaceChildren(buildsCrests(view), buildsMain(view.crest));
 }
 
-function buildsRail(view) {
+function buildsCrests(view) {
   return h(
-    'aside',
-    { class: 'plate plate--rail route-rail', 'aria-label': 'Your Crests' },
+    'section',
+    { class: 'bd-crests', 'aria-label': 'Your Crests' },
     h(
-      'div',
-      { class: 'rail-section' },
-      h('h2', { class: 'plate-heading' }, 'Your Crests'),
-      h(
-        'fieldset',
-        { class: 'bd-fieldset' },
-        h('legend', { class: 'visually-hidden' }, 'Choose a Crest'),
-        h('ul', { class: 'tk-crests' }, ...view.crests.map(crestChoice))
-      )
+      'fieldset',
+      { class: 'bd-fieldset' },
+      h('legend', { class: 'visually-hidden' }, 'Choose a Crest'),
+      h('ul', { class: 'tk-crests' }, ...view.crests.map(crestChoice))
     ),
     h(
-      'div',
-      { class: 'rail-section' },
-      h('p', { class: 'tk-rail-text' }, 'Tools and Silk Skills you own: ', h('strong', {}, String(view.ownedCount)), '. Each slot lists only what you have marked as done.'),
-      h('p', { class: 'tk-rail-text' }, 'Each slot lists the Tools and Silk Skills you own that the guide says fit it.'),
-      h('p', { class: 'tk-rail-text' }, h('a', { href: view.trackersHref }, 'Open the Crests tracker'))
+      'p',
+      { class: 'plate-help' },
+      `You own ${view.ownedCount} Tools and Silk Skills. Each slot lists only the ones you have marked as done that fit it. `,
+      h('a', { href: view.trackersHref }, 'Open the Crests tracker')
     )
   );
 }
@@ -1793,7 +1548,7 @@ function crestChoice(crest) {
     h(
       'label',
       { for: id },
-      h('span', { class: 'tk-crest-dot', 'aria-hidden': 'true' }),
+      entryIcon(crest),
       h(
         'span',
         {},
@@ -1830,17 +1585,12 @@ function buildsMain(crest) {
   }
 
   return h(
-    'div',
-    { class: 'main-column' },
-    h(
-      'section',
-      { 'aria-labelledby': 'crest-title' },
-      ...head,
-      h('div', { class: 'bd-stack' }, openedSlots(crest.opened)),
-      h('h2', { class: 'list-heading list-heading--spaced' }, 'Your Build'),
-      h('div', { class: 'bd-stack' }, saveBar(crest.bar), crest.problems ? problemsCallout(crest.problems) : null),
-      h('div', { class: 'tk-slots' }, ...crest.colours.map((colour, i) => slotSection(colour, i === crest.colours.length - 1)))
-    )
+    'section',
+    { class: 'bd-crest', 'aria-labelledby': 'crest-title' },
+    h('div', { class: 'bd-head' }, h('div', {}, ...head), saveBar(crest.bar)),
+    crest.problems ? problemsCallout(crest.problems) : null,
+    h('div', { class: 'tk-slots' }, ...crest.colours.map(slotSection)),
+    openedSlots(crest.opened)
   );
 }
 
@@ -1916,11 +1666,10 @@ function openedRow(row) {
 
 // ---- the save bar
 
-// Three looks (docs/design/trackers/addendum-builds-*.html). The status line is not a live region of its own: the
+// The status line is not a live region of its own: the
 // page script announces every change through #announcer, because this element is replaced on every render and a
 // replaced live region is not reliably read out.
 function saveBar(bar) {
-  const dot = bar.state === 'saved' ? 'bd-dot bd-dot--saved' : 'bd-dot bd-dot--open';
   const buttons = [
     h(
       'button',
@@ -1940,7 +1689,6 @@ function saveBar(bar) {
     h(
       'p',
       { class: 'bd-status', id: 'bd-status', tabindex: '-1', 'data-focus-key': 'status' },
-      h('span', { class: dot, 'aria-hidden': 'true' }),
       h('span', {}, h('strong', {}, bar.strong), ` ${bar.text}`)
     ),
     h('div', { class: 'button-row' }, ...buttons)
@@ -1958,42 +1706,21 @@ function problemsCallout(problems) {
 
 // ---- the slots
 
-function slotSection(colour, isLast) {
+function slotSection(colour) {
   const headingId = `slot-${colour.colour}`;
   return h(
     'section',
-    { class: isLast ? 'route-group tk-slot is-last' : 'route-group tk-slot', 'aria-labelledby': headingId },
-    h(
-      'div',
-      { class: 'route-head' },
-      h('div', { class: 'entry-rail' }, h('span', { class: 'entry-thread', 'aria-hidden': 'true' })),
-      h(
-        'div',
-        { class: 'route-head-body' },
-        h('h3', { class: 'tk-slot-name', id: headingId }, colour.title),
-        h('span', { class: 'tk-slot-meta num' }, colour.meta)
-      )
-    ),
-    h('ol', { class: 'entries' }, ...colour.rows.map(slotRow))
+    { class: `tk-slot tk-slot--${colour.colour}`, 'aria-labelledby': headingId },
+    h('h3', { class: 'tk-slot-name', id: headingId }, colour.title),
+    h('p', { class: 'tk-slot-meta num' }, colour.meta),
+    h('ol', { class: 'tk-slot-list' }, ...colour.rows.map(slotRow))
   );
 }
 
 function slotRow(row) {
-  const threadClasses = ['entry-thread'];
-  const markParts = ['mark', 'mark--bead', 'mark--static'];
-  if (row.problem) {
-    threadClasses.push('is-blocked');
-    markParts.push('is-blocked');
-  } else if (row.filled) {
-    threadClasses.push('is-clear');
-    markParts.push('is-done');
-  }
-  const rail = h(
-    'div',
-    { class: 'entry-rail' },
-    h('span', { class: threadClasses.join(' '), 'aria-hidden': 'true' }),
-    h('span', { class: markParts.join(' '), 'aria-hidden': 'true' })
-  );
+  const shape = `mark mark--bead mark--slot${row.filled ? '' : ' is-empty'}${row.problem ? ' is-blocked' : ''}`;
+  const item = row.item || (row.overflow ? { id: row.id } : null);
+  const rail = h('div', { class: 'entry-rail' }, h('span', { class: shape, 'aria-hidden': 'true' }, item ? entryIcon(item) : null));
 
   const problemId = `prob-${row.key}`;
   const problem = row.problem ? h('p', { id: problemId, class: 'entry-needs is-missing' }, row.problem) : null;
@@ -2046,7 +1773,6 @@ function slotRow(row) {
     ...row.options.map((option) => h('option', { value: option.value, selected: option.selected, disabled: option.disabled }, option.label))
   );
 
-  const item = row.item;
   return h(
     'li',
     { class: 'entry' },
@@ -2067,107 +1793,60 @@ function slotRow(row) {
 
 // The Endings page: a short hero and the layout renderEndingsBody fills. Built once.
 export function renderEndingsShell(app) {
-  const hero = h(
-    'section',
-    { class: 'hero hero--short' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h(
-      'div',
-      { class: 'frame' },
-      h('h1', { class: 'hero-title' }, 'Endings'),
-      h('p', { class: 'hero-intro' }, 'What each ending still needs, and which ones close others for good.')
-    )
-  );
-  const layout = h('div', { class: 'layout layout--route' });
-  app.replaceChildren(
-    hero,
-    h('div', { class: 'frame' }, h('div', { class: 'content' }, h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }), layout))
-  );
-  applySiteBackdrop(app);
+  const layout = h('div', { class: 'layout' });
+  pageLayout(app, pageHero('Endings', 'What each ending still needs, and which ones close others for good.'), layout);
   return layout;
 }
 
 // view: see runEndingsPage in endings-page.js. The rail is first in the document, as on the Route page.
 export function renderEndingsBody(layout, view) {
   if (view.endings.length === 0) {
-    layout.className = 'layout layout--side-only';
     layout.replaceChildren(
-      h('aside', { class: 'plate' }, h('h2', { class: 'plate-heading' }, 'Not in the guide yet'), h('p', { class: 'plate-text' }, 'The endings ship in a later batch.'))
+      h('section', { class: 'plate' }, h('h2', { class: 'plate-heading' }, 'Not in the guide yet'), h('p', { class: 'plate-text' }, 'The endings ship in a later batch.'))
     );
     return;
   }
   layout.replaceChildren(
     h(
       'aside',
-      { class: 'plate plate--rail route-rail', 'aria-labelledby': 'endings-rail-heading' },
+      { class: 'side', 'aria-labelledby': 'endings-rail-heading' },
       h('h2', { class: 'plate-heading', id: 'endings-rail-heading' }, 'On this run'),
       countBlock('collectibles', 'Endings reached', view.count, { complete: view.count.done === view.count.total }),
-      h('div', { class: 'toggles' }, switchControl('show-all', 'Show everything, spoilers included', view.showAll)),
+      switchControl('show-all', 'Show everything, spoilers included', view.showAll),
       h('p', { class: 'plate-help' }, 'An ending counts as reached when everything under it is marked done. The page follows your marks: undo one and the ending opens again.')
     ),
-    h('div', { class: 'main-column route-list' }, ...view.endings.map((ending, i) => endingGroup(ending, i === view.endings.length - 1)))
+    h('div', { class: 'main-column' }, ...view.endings.map(endingGroup))
   );
 }
 
-// One Ending on the thread: its name (or its number while hidden), where it stands, what it closes, and its
-// conditions as ordinary entry rows, so they can be ticked or made the Goal here.
-function endingGroup(ending, isLast) {
+// One Ending: its name (or its number while hidden), where it stands, what it closes, and its conditions as
+// ordinary entry rows, so they can be ticked or made the Goal here.
+function endingGroup(ending) {
   const headingId = `ending-${ending.id}`;
-  const rows = ending.shown
-    ? ending.rows.map((row) => entryRow(row))
-    : [
-        h(
-          'li',
-          { class: 'entry entry--hidden' },
-          h(
-            'div',
-            { class: 'entry-rail' },
-            h('span', { class: 'entry-thread', 'aria-hidden': 'true' }),
-            h('span', { class: 'mark mark--knot mark--static mark--region', 'aria-hidden': 'true' })
-          ),
-          h('div', { class: 'entry-body' }, h('p', { class: 'entry-note' }, 'Its name and last step stay hidden until you visit the region it happens in.'))
-        ),
-      ];
   return h(
     'section',
-    { class: isLast ? 'route-group is-last' : 'route-group', 'aria-labelledby': headingId },
+    { class: 'ending', 'aria-labelledby': headingId },
+    h('h2', { class: 'ending-name', id: headingId }, ending.title),
+    h('p', { class: `ending-state ending-state--${ending.state}` }, ending.stateText),
+    ending.warning ? h('p', { class: 'ending-warning' }, ending.warning) : null,
     h(
-      'div',
-      { class: 'route-head' },
-      h('div', { class: 'entry-rail' }, h('span', { class: 'entry-thread', 'aria-hidden': 'true' })),
-      h(
-        'div',
-        { class: 'route-head-body' },
-        h('h2', { class: 'route-name', id: headingId }, ending.title),
-        h('span', { class: `route-meta ending-state ending-state--${ending.state}` }, ending.stateText),
-        ending.warning ? h('p', { class: 'ending-warning' }, ending.warning) : null,
-        ending.shown ? h('p', { class: 'ending-source entry-meta' }, sourceLink({ name: ending.title, source: ending.source })) : null
-      )
+      'ol',
+      { class: 'entries' },
+      ...(ending.shown ? ending.rows.map((row) => entryRow(row)) : [hiddenRow('Its name and last step stay hidden until you visit the region it happens in.')])
     ),
-    h('ol', { class: 'entries' }, ...rows)
+    ending.shown ? h('p', { class: 'entry-meta' }, sourceLink({ name: ending.title, source: ending.source })) : null
   );
 }
 
 // ---------------------------------------------------------------------- goal
 
 // The Goal page (<body data-page="goal">, docs/CONTRACTS.md section 5). Built once; renderGoalBody fills it.
-// Returns { intro, thread, layout }: the hero's intro line and the start thread are kept so a tick does not
-// replay the thread, and layout is the part that is replaced.
+// Returns { intro, layout }: the hero's first line, and the part that is replaced.
 export function renderGoalShell(app) {
   const intro = h('p', { class: 'hero-intro' });
-  const hero = h(
-    'section',
-    { class: 'hero hero--short' },
-    h('div', { class: 'hero-shade' }),
-    h('div', { class: 'hero-shade hero-shade--title' }),
-    h('div', { class: 'frame' }, h('h1', { class: 'hero-title' }, 'Your goal'), intro)
-  );
-  const thread = h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' });
   const layout = h('div', {});
-  app.replaceChildren(hero, h('div', { class: 'frame' }, h('div', { class: 'content' }, thread, layout)));
-  applySiteBackdrop(app);
-  return { intro, thread, layout };
+  pageLayout(app, pageHero('Your goal', intro), layout);
+  return { intro, layout };
 }
 
 // view.mode is 'list' | 'none' | 'done' | 'retired'; see runGoalPage in goal-page.js for the fields.
@@ -2176,9 +1855,7 @@ export function renderGoalBody(parts, view) {
   parts.intro.textContent = list
     ? 'Everything it still needs, in route order, with the goal last.'
     : 'Pick one entry and see everything it still needs.';
-  // No list to lead into, so no start thread on the message pages.
-  parts.thread.hidden = !list;
-  parts.layout.className = list ? 'layout layout--route' : '';
+  parts.layout.className = list ? 'layout' : '';
   if (view.mode === 'list') parts.layout.replaceChildren(goalRail(view), goalListColumn(view));
   else if (view.mode === 'done') parts.layout.replaceChildren(goalDoneMessage(view));
   else if (view.mode === 'closed') parts.layout.replaceChildren(goalClosedMessage(view));
@@ -2209,12 +1886,12 @@ function goalRail(view) {
   const goal = view.goal;
   return h(
     'aside',
-    { class: 'plate plate--rail route-rail', 'aria-labelledby': 'goal-heading' },
+    { class: 'side', 'aria-labelledby': 'goal-heading' },
     h(
       'div',
       { class: 'rail-section' },
-      h('h2', { class: 'plate-heading', id: 'goal-heading' }, 'Your goal'),
-      h('p', { class: 'goal-rail-name' }, goal.name),
+      mark({ ...goal, available: true }),
+      h('h2', { class: 'plate-heading', id: 'goal-heading' }, goal.name),
       h('div', { class: 'entry-meta goal-rail-meta' }, h('span', {}, typeLabel(goal.type)), regionLink(goal.regionHref, goal.regionName)),
       // Not a live region: goal-page.js announces the new count once after a tick.
       h(
@@ -2244,7 +1921,7 @@ function goalListColumn(view) {
     h(
       'p',
       { class: 'route-legend plate-help' },
-      'Tick a row when you finish it and it leaves the list. A bead is a collectible and a knot is a task. A dashed thread means something is still missing.'
+      'Tick a row when you finish it and it leaves the list. A round mark is a collectible and a square mark is a task. A grey picture means something is still missing.'
     )
   );
 }
@@ -2253,36 +1930,18 @@ function goalListColumn(view) {
 // control; the Goal's own row (the last) says "Your goal" in words. entry = a row of view.rows.
 function goalRow(entry) {
   const needsId = `needs-${entry.id}`;
-  const threadClasses = ['entry-thread'];
-  if (!entry.available) threadClasses.push('is-blocked');
-
-  const toggle = h(
-    'button',
-    {
-      type: 'button',
-      class: 'entry-mark',
-      'aria-pressed': 'false', // a done row has left the list, so every row here is not done
-      'aria-label': entry.name,
-      'aria-describedby': entry.needs ? needsId : null,
-      'data-action': 'toggle-done',
-      'data-id': entry.id,
-      'data-focus-key': `done:${entry.id}`,
-    },
-    h('span', { class: markClasses({ kind: entry.kind, done: false, available: entry.available, isNext: entry.isNext }) })
-  );
-
   return h(
     'li',
     { class: entry.isNext ? 'entry entry--next' : 'entry' },
-    h('div', { class: 'entry-rail' }, h('span', { class: threadClasses.join(' '), 'aria-hidden': 'true' }), toggle),
+    entryRail(entry, needsId),
     h(
       'div',
       { class: 'entry-body' },
       h(
         'div',
         { class: 'entry-head' },
-        h('span', { class: 'entry-name' }, entryIcon(entry), entry.name),
-        entry.onRoute === false ? h('span', { class: 'entry-step' }, 'Not on the route') : h('span', { class: 'entry-step num' }, `Step ${entry.step}`)
+        h('span', { class: 'entry-name' }, entry.name),
+        stepLabel(entry)
       ),
       h(
         'div',

@@ -6,7 +6,7 @@ Rules for the images on the site. Athos downloads or captures the images; the ag
 
 ## What the site uses
 
-One **hero image per Region**, shown at the top of its Region page, as a small crop on its Home card, and as the faint backdrop behind its Region page. One **shared backdrop picture** for every page that is not a Region page (Home, Route, Trackers, Rosaries, Builds, Goal, Account; Athos, 2026-10-21, option B): `img/backdrop/site.jpg`, same specification as a hero, a scene from early in the game so it spoils nothing, credited in those pages' footers. Backdrop rules: `docs/DESIGN.md` section 9. Nothing else uses game art: no icons, no sprites, no map.
+One **hero image per Region**, shown at the top of its Region page, in its window on Home and beside its rows on the Route and Rosaries pages (since 2026-12-22). One **shared backdrop picture** for every page that is not a Region page (Home, Route, Trackers, Rosaries, Builds, Goal, Account; Athos, 2026-10-21, option B): `img/backdrop/site.jpg`, same specification as a hero, a scene from early in the game so it spoils nothing, credited in those pages' footers. Backdrop rules: `docs/DESIGN.md` section 9. Nothing else uses game art: no icons, no sprites, no map.
 
 ## Specification
 

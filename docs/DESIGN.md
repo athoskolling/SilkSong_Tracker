@@ -1,6 +1,6 @@
 # Design
 
-The visual design for V1 is finished. This document is its written contract; the pictures are the ground truth for how it looks.
+This document is the written contract for how the site looks. **On 2026-12-22 Athos asked for a full redesign ("make it 200% better visually, you can redesign whatever you want").** Sections 2 to 5 and 9 describe that new look, and the site itself is the ground truth for it. The pictures and mockups in `docs/design/` show the design before it: they stay as history, and only the states and copy they show still hold. The design choices are Claude's and await Athos's review.
 
 **Read this first: the mockups contain sample content, not guide data.** Entry names, step numbers, requirements, counts, region states and the "Next on the route" plate in `docs/design/` only show states a screen can be in. They were written to look realistic and have **not** been checked against the wiki or any other source. Never copy a name, step, requirement or number from a mockup into `data/` or into the interface code. Real content comes from Athos and the wiki in Phase 3.
 
@@ -26,64 +26,60 @@ The mockups were exported from an editable design canvas. They are static: no si
 
 ## 2. Idea in one paragraph
 
-The guide is a thread. A needle draws a thread down each page; every entry hangs on it. A **bead** is a Collectible. A **knot** (a small diamond) is a Task. A solid thread means the way is clear and a dashed thread means something is still missing. Progress bars are a needle and thread. The mood is dark lacquer, ivory text and one hot red-pink accent, close to the game's world without using its art.
+The guide is a wall of 28 stained-glass windows, one per Region, and the player's Run lights them up. What is done is lit; what is not is dark glass. Every Region has its own colours, taken from its own picture, and the page takes them on: open Deep Docks and everything is red, follow the Route and each stretch changes colour as you walk into the next Region. Everything else stays quiet: flat surfaces, two typefaces, no borders for decoration. The thread that ran down every page stays, now hung with the entries' own pictures.
 
-## 3. Tokens
+## 3. Tokens and colour worlds
 
-Define these once in `css/base.css` as custom properties on `:root`.
+All of them are in `css/base.css`; no other file holds a colour.
 
-| Token | Hex | Use |
-|---|---|---|
-| `--night` | `#130B13` | page background |
-| `--lacquer` | `#1F111C` | panels, plates, cards |
-| `--ivory` | `#F2E9D8` | primary text, links |
-| `--ash` | `#B7A3A6` | secondary text, done entries, labels |
-| `--silk` | `#EC555B` | accent: next step, active nav, blocked items, focus ring, links on hover |
-| `--bronze` | `#D9A650` | done beads, completion |
-| `--ember` | `#FF7A3D` | warnings, "can be missed" |
-| `--thread` | `#8A6471` | the thread line, borders |
+A **world** is four numbers: the hue and strength of the ground (`--wh`, `--wc`) and of its light (`--lh`, `--lc`). `data-world="<region id>"` on an element puts it, and everything inside it, in that world. There is one per Region, one for `locked` (dark glass, no colour) and one per page that is not a place (`trackers`, `rosaries`, `builds`, `goal`, `account`, `endings`, `default`). Home takes the world of the next step.
 
-Contrast: Dev B checks every text and meaningful non-text pairing (WCAG AA: 4.5:1 for text, 3:1 for icons, thread lines and focus rings) and reports any pair that fails. Do not change a token to pass; report it to the orchestrator.
+Each token has a fixed lightness and takes only hue and strength from its world. That is what keeps text readable in all of them; `tests/worlds.test.js` works out every pair for every world (WCAG AA: 4.5:1 for text, 3:1 for a control's outline). A new Region needs a line in the list, or that test fails.
 
-Accepted below 3:1 (2026-10-20, QA finding F8), because each is decoration or its information is carried by something that passes: plate and card borders (ivory 30%, about 2.4:1), the next-step plate border (silk 60%, about 2.7:1), the empty Region card border, the progress bar track (the "N of M" label carries the value) and the switch track when off (the ivory knob's position and the label carry the state).
+| Token | Use |
+|---|---|
+| `--deep`, `--well`, `--ground`, `--raised` | surfaces, darkest first: scrims and the footer, fields, the page, plates |
+| `--lit` | the surface of the one row that is next |
+| `--hung` | the plate behind a picture: a mid tone, so white and black sprites both read |
+| `--line`, `--edge` | rules and the thread still to walk; the outline of a control |
+| `--soft`, `--ink` | second voice; text |
+| `--light` | what is lit: done, next, the primary button |
+| `--lost` | what can be missed, or is closed |
+| `--slot-red`, `--slot-blue`, `--slot-yellow`, `--slot-white` | Tool colours: facts of the game, the same in every world |
 
 ## 4. Typography
 
-- **Display: Gloock**, regular, for the logo, page titles and numerals in headings. Region title `clamp(52px, 8vw, 100px)`, line-height `.95`, letter-spacing `-0.02em`. Logo 24px.
-- **Body and UI: Instrument Sans**, weights 400, 500 and 600.
-- Scale used by the mockups: 100/52 title, 24 logo, 19 entry name (600), 18 intro, 15 body and nav, 14 helper text, 13 meta (type label, "Step N"). Step numbers use `font-variant-numeric: tabular-nums`.
-- Body line length is capped at about 60 characters (`max-width: 60ch`); the region intro at 46ch.
-- Loading: **self-hosted** (Athos, 2026-10-20), so a visitor's browser does not contact Google for fonts. The woff2 files, their SIL Open Font License texts and their sources are in `css/fonts/`; `@font-face` in `css/base.css` uses `font-display: swap`. The mockups still load Google Fonts; that is only the mockups. Either way, give a system-font fallback (`Georgia, serif` for Gloock, `system-ui, sans-serif` for Instrument Sans).
+- **Display: Grenze Gotisch**, weight 500: a blackletter that is still easy to read. Logo, titles, entry names, big counts. Titles run from 52 to 128px.
+- **Body and UI: Alegreya Sans**, 400, 500 and 700. Body 18px, small text 16px, nothing under 15px. Lines stop at about 64 characters.
+- Figures are proportional, except where they sit in columns (`.num`).
+- Both are self-hosted (`css/fonts/`), so a visitor's browser contacts no font service.
 - Sentence case everywhere. No all-caps labels.
 
 ## 5. Components
 
-- **Page frame:** content column max `1120px`, side padding `40px` (`16px` on a phone). Header: logo left, nav right (Regions, Route, Account and backup); the current page has a `2px` `--silk` underline.
-- **Hero art on pages without a Region image** (Home, Route, Account, a Locked Region): the plain `--lacquer` to `--night` gradient. The skyline art in the mockups is not built (decided 2026-10-20, QA finding F9).
-- **Hero (Region page):** `460px` tall, image `object-fit: cover` with `object-position` from the Region's `heroPosition` (default `50% 40%`), a top gradient under the header and a bottom and left scrim for the title. The bottom edge is slanted: `clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%)`. The title sits at the bottom left. The image credit is in the page footer.
-- **The thread:** a `2px` vertical line running down the left of the entry list. Solid `--silk` while the way is clear and entries are done; `--thread` for entries still to do; **dashed** `--thread` where the next entry is blocked. A short "start thread" draws down from the hero once on load (`scaleY` 0 to 1, 1.2s). It is the page's single entrance motion.
-- **Bead (Collectible):** a `16px` circle on the thread, with a `5px` `--night` ring so the thread appears to pass through it. Done: filled `--bronze`. Not done: hollow with an `--ivory` border. Blocked: dashed `--ash` border.
-- **Knot (Task):** a `12px` square rotated 45° (diamond), `border-radius: 1px`, same ring. Done: filled `--bronze`. Next on the route: `--silk` border with a second `--silk` ring. Blocked: dashed `--ash` border.
-- **Hit target:** each bead or knot is a `<button type="button" aria-pressed>` with an `aria-label` of the entry name and a `44 × 44px` hit area around the `16px` mark.
-- **Entry row:** name (19px, 600, `--ivory`; `--ash` when done), "Step N" at the right (13px, `--ash`), a meta line (type label, Sub-area, "Can be missed" in `--ember`), a body line (`how`, 15px, `--ash`), and a requirement line ("Needs Swift Step", "Needs Swift Step, done") in 14px `--ash`. The meta line ends with a small "Source" link in `--ash` to the entry's `source` (opens in a new tab; Athos, 2026-10-20).
-- **Next on the route plate:** the one entry that is next gets a stitched plate: `1.5px dashed` border at `--silk` 60% alpha, background `--silk` at 7%, padding `18px 22px`, and the words "Next on the route" in `--silk` 500.
-- **Plates (dashed boxes):** panels with a `1.5px dashed` border at `--ivory` 30% alpha and a vertical gradient from `#22121D` to `#1A0E17` (close to `--lacquer`), used for the "Holding you up" rail, Route filters, Account sections, "How saving works" and the "Its entries stay hidden" notice. Section headings inside plates are Gloock, 26 to 30px. Primary buttons are solid `--ivory` with `--night` text, 48px tall; secondary buttons have a `1.5px` `--ivory` 60% border; the destructive "Start a new run" button uses a `--silk` border and text.
-- **Needle-and-thread progress bar:** an `18px`-tall row. The track is a `2px` dashed line in `#4A3340` (a darkened `--thread`; call it `--track`), the filled part is a `2px` solid line (`--silk` for Collectibles, `--ash` for Tasks) and a small needle (28 × 18 SVG, an eye and a thread) sits at the filled end. The label above it ("12 of 20", `tabular-nums`) is the text equivalent; the Collectibles count is `--bronze` 600, the Tasks count `--ash`. Give the bar `role="progressbar"` with `aria-valuenow`, `aria-valuemax` and the same label.
-- **Region card (Home):** one of five states, each with its own label: Complete, Visited, Available, Locked ("Needs Defeat Lace" style text and "Its entries stay hidden."), Not in the guide yet ("Its entries ship in a later batch."). The card that holds the next step says "Next on the route is here". **Complete** means every entry in the Region that is on the Route is done, Tasks included (an entry off the Route, a tracked extra nothing on the Route needs, never blocks it; contract section 1, "On the Route or not"); the bar still counts Collectibles only (Athos, 2026-10-20; Route rule decided under delegation, 2026-10-20).
-- **Buttons and links:** links are `--ivory` with a `3px` underline offset, `--silk` on hover. Buttons are text-first. Visible focus everywhere: `outline: 2px solid var(--silk); outline-offset: 3px`.
-- **Toggles:** "I have visited this region" and "Show everything, spoilers included" are real checkboxes with labels.
-- **Footer:** one line of attribution and the sample warning is dropped in production; keep the Team Cherry credit for any game screenshot (see `docs/IMAGES.md`) and the data sources. The data-source line on every page reads: "Guide text written in our own words from the Hollow Knight: Silksong wiki and other references. Each entry links its source. Not affiliated with Team Cherry." (Athos, 2026-10-20).
+- **Window** (Home): a pointed arch cut with the `--lancet` mask. The Region's picture stands in shadow and lights up from the ground as its Collectibles are done, with a bright line where the light has reached. A Locked Region is dark leaded glass, never its picture. From 1001px up all 28 stand in one row: the one with the next step is open, and the one under the pointer or the focus opens in its place. Narrower, they are a list with every name and state in view. On the first draw the windows light up once: the only motion nobody asked for.
+- **Region card states** are the window's text: Complete, Visited, Available, Locked, Not in the guide yet, and "The next step is here". **Complete** means every entry in the Region that is on the Route is done, Tasks included (contract section 1, "On the Route or not"); the light follows Collectibles only.
+- **Mark:** the entry's picture on a plate, and the plate is the done button (`aria-pressed`, 88px, 64px on a phone). **Round is a Collectible, square is a Task.** Grey picture: something is missing. Colour: it can be done. Lit plate and a tick: done. Next: a thick ring of light. The tick box at its corner says it can be pressed; where a mark only illustrates, the box is not drawn.
+- **Thread:** a 2px line from each mark to the next. Light where the player has been, dashed where something is missing.
+- **Entry row:** name, "Step N" at the right, type, Sub-area and Source, then `how`, the "Needs" line and "Make this my goal". The next row lies on `--lit`.
+- **Hero (Region page):** the picture fills the width and sinks into the page; the title stands on that fade, so it reads over any picture.
+- **Band** (Route, Rosaries): one per Region, edge to edge in its own world, with its window at the left following the rows. On a phone the window becomes a strip of the picture above them.
+- **Collection** (Trackers): entries side by side, three across on a wide screen. **Crest picker** (Builds): the Crests as large pictures. **Slots:** one column per colour under a line of that colour; the heading names the colour too.
+- **Plate:** a flat `--raised` surface, only for things you act on. Side columns have no box.
+- **Buttons:** primary filled with `--light`, secondary outlined, the destructive one in `--lost`. 50px tall (44px for small ones).
+- **Goal box:** one line at the bottom right (the full width on a phone), closed until the player opens it.
+- **Focus:** a 3px `--ink` ring, everywhere.
+- **Footer:** the credits and the data-source line ("Guide text written in our own words from the Hollow Knight: Silksong wiki and other references. Each entry links its source. Not affiliated with Team Cherry.").
 
-Motion: the start thread is the only non-interactive motion. State changes that answer a click (marking an entry, opening a section) may animate briefly. `@media (prefers-reduced-motion: reduce)` turns all of it off.
+Motion answers what the player does: a window opens, a mark fills, Home changes colour when the next step moves to another Region. `prefers-reduced-motion: reduce` turns all of it off.
 
 ## 6. Screens and states
 
 ### Home (`index.html`)
-1. Hero: "Every collectible. Every ending." and one line ("Mark what you have, see what comes next, and see what each locked region still needs.").
-2. **Next on the route** plate: the next step in the Route (the first entry not done whose requirements are met), its Region and step number, a one-line `how`, and two actions: "See the whole route" and "Open <Region>".
-3. **Holding you up:** the few missing requirements that block the most entries or a whole Region ("Blocks <entry> and 1 more entry in <Region>", "Blocks the region <Region>"), with a link "See everything on the route".
-4. **Your thread:** Collectibles total ("12 of 20"), Tasks total ("7 of 14") with bars, then Collectibles by type ("Ability 2 of 3"). Counters use only Collectibles, except the Tasks total, which is labelled as Tasks.
-5. **Regions:** one card per Region in `order`, in one of the five states above.
+1. **The next step** (the first entry on the Route not done whose requirements are met) opens the page: its picture, its name as the page's title, "Next on the route: step N, in <Region>", its `how`, "Open <Region>" and "Make this my goal". Beside it the totals: Collectibles, Tasks, Endings. A new game gets one sentence above the name that says what the guide does.
+2. **Regions:** the 28 windows, in `order`.
+3. **Your goal**, when there is one, then **What is holding you up:** the few missing requirements that block the most entries or a whole Region.
+4. **Collectibles by type**, with bars.
 Empty state (new game): nothing is done, so the totals read "0 of N" and the next plate points at the first entry of the Route. Never show example progress.
 
 ### Region (`region.html?id=`)
@@ -103,7 +99,7 @@ Empty state (new game): nothing is done, so the totals read "0 of N" and the nex
 - **Holding you up** rail (right on desktop, above the list on a phone).
 - A "Can be missed" flag on missable entries, with the reason in the entry body.
 - **Choice point** marker: "The next step closes at least one ending for good. The guide names which ones before you get there, so you can plan for it." Built 2026-12-22 as "The next step closes 2 endings for good on this run. See which before you go on": the count comes from the data, and the names stay on the Endings page because they are spoilers (`docs/CONTRACTS.md` sections 2b and 5).
-- A legend line at the bottom of the list, on a phone too (QA G2-4, decided 2026-10-20): "A bead is a collectible. Most count toward your totals; a few are only tracked and do not. A knot is a task: it adds nothing by itself but opens something else. A dashed thread means something is still missing."
+- A legend line at the bottom of the list, on a phone too (QA G2-4, decided 2026-10-20): "A round mark is a collectible. Most count toward your totals; a few are only tracked and do not. A square mark is a task: it adds nothing by itself but opens something else. A grey picture means something is still missing."
 
 ### Account and backup (`account.html`)
 - Title "Account and backup"; intro "Your progress is saved on this device. Sign in to keep it in sync everywhere."
@@ -115,7 +111,7 @@ Empty state (new game): nothing is done, so the totals read "0 of N" and the nex
 
 ### Goal (`goal.html`, added 2026-10-20; mockup pending, so this is the brief, not the design)
 - The player picks one entry with "Make this my goal" on any entry row or the "Next on the route" plate; the page lists what it still needs, in Route order, the Goal last (`docs/CONTRACTS.md` section 5, "Goal").
-- Same language as the rest of the guide: the rows hang on the thread with beads and knots, the first row that is Available now looks like "Next on the route", rows that still need something use the dashed thread. Each row can be ticked done here.
+- Same language as the rest of the guide: the rows hang on the thread, the first row that is Available now looks like "Next on the route", rows that still need something use the dashed thread. Each row can be ticked done here.
 - Every row is shown in full, spoilers included (Athos, 2026-10-20). The page says so in one line, so a player is not surprised.
 - Home gets a small "Your goal" plate near "Next on the route". No header link.
 - The Goal is kept on this device only and is not in the backup file. The Goal page says so in one line; "How saving works" on the Account page may add a row.
@@ -128,7 +124,7 @@ Empty state (new game): nothing is done, so the totals read "0 of N" and the nex
 
 ### Search (every page, added 2026-12-22; no mockup, awaits Athos's review)
 
-- A dashed 44px button between the logo and the links; the icon alone under 375px. It opens a dialog in `--lacquer`, with the results on `--night` so the marks keep their ring.
+- A round-ended 44px button in the header; the icon alone under 375px. It opens a dialog in the page's own world, with the results as ordinary rows.
 
 ## 7. Copy rules
 
@@ -150,12 +146,6 @@ Empty state (new game): nothing is done, so the totals read "0 of N" and the nex
 
 ## 9. Images
 
-Short version here; the full rules are in `docs/IMAGES.md`. Region heroes are 16:9, at least 1920 × 1080, in `img/regions/<region-id>.jpg` (or `.png`), with a credit line in `heroCredit`. The only image in the kit today is `img/regions/deep-docks.png` (640 × 360, a screenshot Athos supplied, © Team Cherry). It is a placeholder until a larger one replaces it.
+Short version here; the full rules are in `docs/IMAGES.md`. Region pictures are 16:9, one per Region, drawn for this guide (`tools/make-backgrounds.mjs`), with a credit line in `heroCredit`. They are used at the top of the Region page, in its window on Home, and beside its rows on the Route and Rosaries pages.
 
-**Backdrop** (Athos, 2026-10-21; mockups in `docs/design/backdrop/`, option b). Every page has a faint, blurred, darkened picture behind its content:
-
-- **Region page:** the Region's own `heroImage`, the same file as the hero. Shown when the Region is Available, Visited or not (the hero picture is already shown then). **Locked Region: no backdrop** (and, as today, no hero picture). A Region without `heroImage`: no backdrop.
-- **Every other page** (Home, Route, Trackers, Rosaries, Builds, Goal, Account): **one shared picture** (option B), `img/backdrop/site.jpg`, named in one place in the code. Until that file exists the code names no picture, so these pages look exactly as today and request nothing.
-- **One global strength:** 25 percent picture over `--night`, 3 px blur (Athos, 2026-10-21: raised from 8 percent and 10 px so the SVG artwork shows; our own dark pictures, measured at 4.72 to 1 or better on every page, see `css/components.css`), fading out toward the bottom, scrolling with the page (no fixed layer, no parallax). Hidden for `prefers-contrast: more`, `forced-colors: active` and print. Kept on phones.
-- **Every picture is measured when it is converted** (`docs/design/backdrop/_shoot.mjs --measure`). A picture that fails the contrast floor at 25 percent is recropped or replaced; the strength is not changed per picture (no per-Region field).
-- The backdrop is decoration: `aria-hidden`, `alt=""`, and a page shown with the backdrop credits it in the footer like a hero.
+**Backdrop.** Every page that is not a Region page and not Home has its own picture at the top (`img/backdrop/<page>.svg`, named in `SITE_BACKDROPS` in `js/render.js`), at full strength on the right and fading out under the title and toward the bottom. Home needs none: the windows are its picture. A Locked Region gets the shared barred gate, never its own picture. It is decoration (`aria-hidden`, `alt=""`), credited in the footer, and hidden for `prefers-contrast: more`, `forced-colors: active` and print. A Region whose picture is missing still renders: its page falls back to the default backdrop.

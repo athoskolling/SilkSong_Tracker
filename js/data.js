@@ -147,3 +147,11 @@ export function pageHref(page, params = {}, sample = isSampleMode()) {
   const text = query.toString();
   return text ? `${page}?${text}` : page;
 }
+
+// A Region's picture as the bands on the Route and Rosaries pages need it. They never show it for a Locked Region.
+export function regionPicture(region) {
+  return {
+    heroUrl: region && region.heroImage ? imageUrl(region.heroImage) : null,
+    heroPosition: (region && region.heroPosition) || '50% 40%',
+  };
+}

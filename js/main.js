@@ -5,7 +5,7 @@
 // progress.js, asks requirements.js what is Available or missing, turns the answers into a plain
 // "view" object and hands that to render.js. See docs/CONTRACTS.md sections 2, 3 and 5.
 
-import { loadData, isSampleMode, pageHref, imageUrl } from './data.js';
+import { loadData, isSampleMode, pageHref, imageUrl, regionPicture } from './data.js';
 import {
   configureProgress,
   loadProgress,
@@ -251,6 +251,7 @@ async function runHomePage(app) {
     const collectibles = items.filter(isCounted);
     const endings = endingStates(guide.endings, state.done, items, regions);
     return {
+      fresh: state.done.size === 0,
       goal: goalPlateView(goalId),
       routeHref: pageHref('route.html', {}, sample),
       hasEntries: items.length > 0,
@@ -262,6 +263,8 @@ async function runHomePage(app) {
         isGoal: goalId === nextItem.id,
         name: nextItem.name,
         type: nextItem.type,
+        kind: nextItem.kind,
+        regionId: nextItem.regionId,
         step: nextItem.step,
         how: nextItem.how,
         source: nextItem.source,
@@ -295,6 +298,8 @@ async function runHomePage(app) {
     const first = rows.find((row) => row.available);
     const firstItem = first ? guide.itemsById.get(first.id) : null;
     return {
+      id: goalItem.id,
+      kind: goalItem.kind,
       name: goalItem.name,
       type: goalItem.type,
       regionName: guide.regionNameOf(goalItem.regionId),
@@ -312,10 +317,12 @@ async function runHomePage(app) {
 
   function render() {
     const key = focusKeyBefore();
-    renderHomeBody(body, buildView());
+    renderHomeBody(body, buildView(), first);
+    first = false;
     restoreFocus(app, key);
   }
 
+  let first = true; // the windows light up once, when the page opens
   const body = renderHomeShell(app);
   await trackProgress(state, render);
   app.addEventListener('click', (event) => handleGoalClick(event, guide));
@@ -416,6 +423,7 @@ async function runRoutePage(app) {
           name: guide.regionNameOf(item.regionId),
           href: pageHref('region.html', { id: item.regionId }, sample),
           locked: !isRegionAvailable(item.regionId, state.done, regions),
+          ...regionPicture(guide.regionsById.get(item.regionId)),
           firstStep: item.step,
           lastStep: item.step,
           rows: [],

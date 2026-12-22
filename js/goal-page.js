@@ -65,6 +65,8 @@ async function runGoalPage(app) {
 
   function entryInfo(item) {
     return {
+      id: item.id,
+      kind: item.kind,
       name: item.name,
       type: item.type,
       toolColor: item.toolColor,
@@ -102,8 +104,6 @@ async function runGoalPage(app) {
       const missing = row.available ? [] : directMissingFor(item.id, state.done, items, regions);
       return {
         ...entryInfo(item),
-        id: item.id,
-        kind: item.kind,
         area: item.area || '',
         how: item.how,
         step: item.step,
