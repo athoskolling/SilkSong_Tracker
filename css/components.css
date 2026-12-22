@@ -50,6 +50,35 @@
 .logo-mark .line { fill: none; stroke: var(--ivory); stroke-width: 1.6; }
 .logo-mark .eye { fill: none; stroke: var(--silk); stroke-width: 1.4; }
 
+/* The button that opens the search box (js/search-box.js). 44px tall for a finger; the negative margin keeps
+   the header as tall as it was without it. */
+.search-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -6px 0 -6px auto;
+  padding: 0 14px;
+  border: 1.5px dashed var(--plate-border);
+  background: var(--scrim-side);
+  color: var(--ivory);
+  font-size: 15px;
+  cursor: pointer;
+}
+/* On the narrowest phones the word would push the button to a line of its own; the icon stays, the name too. */
+@media (max-width: 374px) {
+  .site-header .frame { column-gap: 16px; }
+  .search-open { width: 44px; padding: 0; justify-content: center; }
+  .search-open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+.search-open:hover { border-color: var(--silk); color: var(--silk); }
+.search-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* Logo, search and six links do not fit one line on a tablet: the links take the line below. */
+@media (max-width: 900px) {
+  .site-nav { flex-basis: 100%; }
+}
+
 .site-nav {
   display: flex;
   flex-wrap: wrap;
@@ -71,7 +100,6 @@
    The header is then two rows of links tall; the hero and message padding below leave room for it. */
 @media (max-width: 600px) {
   .site-nav {
-    flex-basis: 100%; /* always under the logo, so the header is the same height at every phone width */
     display: grid;
     grid-template-columns: repeat(3, max-content);
     justify-items: start;
@@ -852,6 +880,81 @@ a.region-card:hover .card-name { color: var(--silk); }
 
 .entry--hidden .entry-thread { border-left-style: dashed; }
 .entry--hidden .entry-note { margin-top: 0; font-size: 15px; line-height: 1.6; color: var(--ash); }
+
+/* "Choice point": the row before a step that closes an Ending for good. Ember, like everything the player can
+   lose, plus the words, so it does not rest on color. */
+.entry--choice .entry-rail { margin-top: 22px; }
+.mark--choice { border-color: var(--ember); }
+.choice-plate {
+  padding: 18px 22px;
+  border: 1.5px dashed color-mix(in srgb, var(--ember) 70%, transparent);
+  background: color-mix(in srgb, var(--ember) 7%, transparent);
+}
+.choice-label { font-size: 14px; font-weight: 500; color: var(--ember); }
+.choice-text { margin-top: 8px; max-width: 58ch; font-size: 15px; line-height: 1.6; color: var(--ivory); }
+.choice-text--plate { padding-left: 14px; border-left: 2px dashed var(--ember); }
+
+.rail-jump { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.totals-link { margin-top: 10px; font-size: 14px; }
+
+/* A link to a row (#entry-...) leaves some air above it instead of putting it against the window's edge. */
+.entry { scroll-margin-top: 96px; }
+
+/* ----------------------------------------------------------------- endings */
+
+/* The Endings page reuses the Route's Region headings (.route-group); only the words under a name are its own. */
+.ending-state { font-weight: 500; }
+.ending-state--reached { color: var(--bronze); }
+.ending-state--closed { color: var(--ember); }
+.ending-warning { flex-basis: 100%; margin-top: 6px; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--ivory); }
+.ending-source { flex-basis: 100%; }
+
+/* ------------------------------------------------------------------ search */
+
+/* A native <dialog>: the browser keeps focus inside, closes on Escape and gives focus back to the button. */
+.search {
+  width: min(720px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 96px);
+  margin: 48px auto auto;
+  padding: 0;
+  border: 1.5px dashed var(--plate-border);
+  background: var(--lacquer);
+  color: var(--ivory);
+}
+.search[open] { display: flex; flex-direction: column; }
+.search::backdrop { background: var(--scrim-mid); }
+body:has(.search[open]) { overflow: hidden; } /* the page underneath does not scroll along */
+
+.search-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 24px 16px;
+  border-bottom: 1.5px dashed var(--track);
+}
+.search-head > .field-input, .search-head > .search-status { grid-column: 1 / -1; }
+.search-head > :nth-child(4) { grid-column: 1 / -1; justify-self: start; }
+.search-head .field-input { width: 100%; font-size: 16px; } /* 16px: a phone zooms into anything smaller */
+.search-head .field-input { color-scheme: dark; } /* the browser's own clear button, in a light color */
+.search-status { min-height: 1.6em; }
+
+.search-results { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.search-results > * { margin: 0; padding: 24px; }
+/* The mark's ring would punch dark circles in the lighter box, so this box gets the page's own color. */
+.search-results { background: var(--night); }
+.search-regions { display: flex; flex-wrap: wrap; gap: 0 24px; padding-block: 12px; list-style: none; }
+.search-regions + .entries { padding-top: 12px; }
+.search-regions a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-size: 22px; }
+
+@media (max-width: 600px) {
+  .search { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); margin-top: 8px; }
+  .search-head { padding: 8px 16px 12px; }
+  .search-results > * { padding-inline: 16px; }
+}
+@media print { .search-open { display: none; } }
 
 /* ----------------------------------------------------------------- backdrop */
 

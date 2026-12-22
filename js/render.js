@@ -72,7 +72,7 @@ function entryIcon(entry) {
 
 // h('div', { class: 'x', 'data-id': 'y' }, 'text', childElement) -> element.
 // Attributes with a null, undefined or false value are skipped.
-function h(tag, attrs = {}, ...children) {
+export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === null || value === undefined || value === false) continue;
@@ -87,7 +87,7 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 
-function svg(tag, attrs = {}, ...children) {
+export function svg(tag, attrs = {}, ...children) {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, String(value));
   el.append(...children);
@@ -100,17 +100,27 @@ export function typeLabel(type) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
 }
 
-// ["A", "B", "C"] -> "A, B and C"
+// Many entry names hold a comma themselves ("Mask Shard, Far Wall"), and a comma between such names would read
+// as one more name. Then the list is separated with semicolons.
+function separatorFor(names) {
+  return names.some((name) => name.includes(',')) ? '; ' : ', ';
+}
+
+// ["A", "B", "C"] -> "A, B and C"; ["A, x", "B", "C"] -> "A, x; B; and C"
 export function joinNames(names) {
   if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const separator = separatorFor(names);
+  const last = separator === '; ' ? '; and ' : ' and ';
+  return `${names.slice(0, -1).join(separator)}${last}${names[names.length - 1]}`;
 }
 
 // "A, B and C", or "A, B, C and 2 more" when the list is longer than `max`. Long lists would wrap to
 // many lines on a phone, so Home's Locked cards, entry requirement lines and the holding sentence share this.
 export function listWithMore(names, max) {
   if (names.length <= max) return joinNames(names);
-  return `${names.slice(0, max).join(', ')} and ${names.length - max} more`;
+  const shown = names.slice(0, max);
+  const separator = separatorFor(shown);
+  return `${shown.join(separator)}${separator === '; ' ? ';' : ''} and ${names.length - max} more`;
 }
 
 // The "Needs ..." text every page shares (contract section 5, "Needs lines on every page"). It names only
@@ -251,7 +261,7 @@ function mainColumn(view) {
 // ---- entries on the thread
 
 function entryList(entries) {
-  return h('ol', { class: 'entries' }, ...entries.map(entryRow));
+  return h('ol', { class: 'entries' }, ...entries.flatMap(entryRows));
 }
 
 function markClasses(entry) {
@@ -308,11 +318,47 @@ function goalButton(entry) {
 
 // The control at the foot of an entry row. A done entry has none: nothing is left to follow (Athos, GOAL-4).
 function goalActions(entry) {
-  return entry.done ? null : h('div', { class: 'entry-actions' }, goalButton(entry));
+  return entry.done || entry.closed ? null : h('div', { class: 'entry-actions' }, goalButton(entry));
 }
 
-function entryRow(entry) {
-  const needsId = `needs-${entry.id}`;
+// An entry's row, with the "Choice point" row before it when marking it would close an Ending for good.
+function entryRows(entry) {
+  return entry.choice ? [choiceRow(entry.choice), entryRow(entry)] : [entryRow(entry)];
+}
+
+// How many Endings the next step closes; which ones is a link, because their names are spoilers.
+function choiceText(choice) {
+  return `The next step closes ${choice.count === 1 ? 'an ending' : `${choice.count} endings`} for good on this run. `;
+}
+
+export function choiceFlag(choice) {
+  return `Closes ${choice.count === 1 ? 'an ending' : `${choice.count} endings`} for good`;
+}
+
+function choiceRow(choice) {
+  return h(
+    'li',
+    { class: 'entry entry--choice' },
+    h(
+      'div',
+      { class: 'entry-rail' },
+      h('span', { class: 'entry-thread', 'aria-hidden': 'true' }),
+      h('span', { class: 'mark mark--knot mark--static mark--choice', 'aria-hidden': 'true' })
+    ),
+    h(
+      'div',
+      { class: 'entry-body choice-plate' },
+      h('p', { class: 'choice-label' }, 'Choice point'),
+      h('p', { class: 'choice-text' }, choiceText(choice), h('a', { href: choice.href }, 'See which before you go on'))
+    )
+  );
+}
+
+// `idPrefix` keeps ids unique when the same entry is also on the page underneath (the search box).
+// `regionHref` adds the Region as a link, for lists that mix Regions. `flagChoice` says it closes an Ending in a
+// few words on the row itself, where there is no "Choice point" row before it.
+export function entryRow(entry, { idPrefix = '', flagChoice = false } = {}) {
+  const needsId = `${idPrefix}needs-${entry.id}`;
   const rowClasses = ['entry'];
   if (entry.done) rowClasses.push('is-done');
   if (entry.isNext) rowClasses.push('entry--next');
@@ -340,8 +386,11 @@ function entryRow(entry) {
     'div',
     { class: 'entry-meta' },
     h('span', {}, typeLabel(entry.type)),
+    entry.regionHref ? regionLink(entry.regionHref, entry.regionName) : null,
     entry.area ? h('span', {}, entry.area) : null,
-    entry.missable ? h('span', { class: 'flag-missable' }, 'Can be missed') : null,
+    entry.closed ? h('span', { class: 'flag-missable' }, 'Closed on this run') : null,
+    entry.missable && !entry.closed ? h('span', { class: 'flag-missable' }, 'Can be missed') : null,
+    flagChoice && entry.choice ? h('span', { class: 'flag-missable' }, choiceFlag(entry.choice)) : null,
     entry.isNext && !entry.done ? h('span', { class: 'flag-next' }, 'Next on the route') : null,
     sourceLink(entry)
   );
@@ -369,7 +418,7 @@ function entryRow(entry) {
 
   return h(
     'li',
-    { class: rowClasses.join(' ') },
+    { class: rowClasses.join(' '), id: `${idPrefix}entry-${entry.id}` },
     h('div', { class: 'entry-rail' }, h('span', { class: threadClasses.join(' '), 'aria-hidden': 'true' }), toggle),
     body
   );
@@ -468,7 +517,7 @@ function sidePlate(view) {
 }
 
 // A real checkbox with a label, drawn as a switch by CSS. main.js listens for "change".
-function switchControl(action, label, checked) {
+export function switchControl(action, label, checked) {
   return h(
     'label',
     { class: 'switch' },
@@ -650,6 +699,9 @@ function nextPlate(view) {
         sourceLink(view.next)
       ),
       h('p', { class: 'next-how' }, view.next.how),
+      view.next.choice
+        ? h('p', { class: 'choice-text choice-text--plate' }, choiceText(view.next.choice), h('a', { href: view.next.choice.href }, 'See which before you go on'))
+        : null,
       h('p', { class: 'next-actions' }, ...actions)
     );
   }
@@ -661,8 +713,11 @@ function nextPlate(view) {
     heading = 'Nothing in the guide yet';
     text = 'The guide has no entries yet.';
   } else if (view.allDone) {
-    heading = 'Everything on the route is done';
-    text = 'Every step on the route so far is marked done. Extras that are not on the route stay on their Region pages.';
+    heading = view.closedCount > 0 ? 'Everything you can still do is done' : 'Everything on the route is done';
+    text =
+      view.closedCount > 0
+        ? `Every step still open on this run is marked done. ${pluralEntries(view.closedCount)} closed when you chose an ending.`
+        : 'Every step on the route so far is marked done. Extras that are not on the route stay on their Region pages.';
   }
   return h(
     'section',
@@ -687,11 +742,11 @@ function goalPlate(goal) {
     h(
       'p',
       { class: 'goal-plate-count' },
-      goal.done ? 'Done.' : [h('strong', { class: 'num' }, String(goal.left)), ' left, the goal included.']
+      goal.done ? 'Done.' : goal.closed ? 'Closed on this run: an ending you reached took it away.' : [h('strong', { class: 'num' }, String(goal.left)), ' left, the goal included.']
     )
   );
   const secondColumn =
-    !goal.done && goal.firstAvailable
+    !goal.done && !goal.closed && goal.firstAvailable
       ? h(
           'div',
           {},
@@ -710,7 +765,7 @@ function goalPlate(goal) {
     { class: 'plate goal-plate', 'aria-labelledby': 'goal-plate-heading' },
     h('h2', { class: 'plate-heading', id: 'goal-plate-heading' }, 'Your goal'),
     h('div', { class: 'goal-plate-body' }, firstColumn, secondColumn),
-    h('p', { class: 'next-actions' }, h('a', { href: goal.href }, goal.done ? 'Open your goal' : 'See everything it needs'))
+    h('p', { class: 'next-actions' }, h('a', { href: goal.href }, goal.done || goal.closed ? 'Open your goal' : 'See everything it needs'))
   );
 }
 
@@ -734,6 +789,14 @@ function totalsPlate(totals) {
     h('h2', { class: 'plate-heading', id: 'thread-heading' }, 'Your thread'),
     countBlock('collectibles', 'Collectibles', totals.collectibles),
     countBlock('tasks', 'Tasks', totals.tasks),
+    totals.endings
+      ? h(
+          'div',
+          {},
+          countBlock('tasks', 'Endings', totals.endings),
+          h('p', { class: 'totals-link' }, h('a', { href: totals.endings.href }, 'See what each ending needs'))
+        )
+      : null,
     totals.byType.length
       ? h(
           'div',
@@ -862,6 +925,8 @@ function routeRail(view) {
       switchControl('hide-done', 'Hide finished steps', view.hideDone),
       switchControl('show-all', 'Show everything, spoilers included', view.showAll)
     ),
+    // The Route is long: this is the way back to where the player is in it.
+    view.next ? h('p', { class: 'rail-jump' }, h('a', { href: `#entry-${view.next.id}`, 'data-focus-key': 'jump-next' }, `Go to the next step: ${view.next.name}`)) : null,
     h(
       'section',
       { class: 'rail-section', 'aria-labelledby': 'rail-holding-heading' },
@@ -942,7 +1007,7 @@ function routeGroup(group, isLast) {
         h('span', { class: 'route-meta' }, h('span', { class: 'num' }, range))
       )
     ),
-    h('ol', { class: 'entries' }, ...group.rows.map(entryRow), hidden)
+    h('ol', { class: 'entries' }, ...group.rows.flatMap(entryRows), hidden)
   );
 }
 
@@ -1233,6 +1298,16 @@ export function renderTrackersBody(parts, view) {
           h(
             'div',
             {},
+            h('a', { class: 'holding-name', href: view.endingsHref }, 'Endings'),
+            h('p', { class: 'holding-text' }, 'See what each ending still needs and which ones close others.')
+          )
+        ),
+        h(
+          'li',
+          { class: 'holding-item' },
+          h(
+            'div',
+            {},
             // An outside site, so it opens in a new tab. The guide has no map of its own (Athos, 2026-10-22).
             h('a', { class: 'holding-name', href: MAPGENIE_URL, target: '_blank', rel: 'noopener' }, 'Map on MapGenie'),
             h('p', { class: 'holding-text' }, 'Opens the Silksong map on MapGenie in a new tab. It is another website, not part of this guide.')
@@ -1370,6 +1445,8 @@ function trackerRow(entry) {
         h('span', {}, typeLabel(entry.type)),
         h('a', { class: 'region-link', href: entry.regionHref }, entry.regionName),
         entry.area ? h('span', {}, entry.area) : null,
+        entry.closed ? h('span', { class: 'flag-missable' }, 'Closed on this run') : null,
+        entry.choice ? h('span', { class: 'flag-missable' }, choiceFlag(entry.choice)) : null,
         entry.uncounted ? h('span', { class: 'flag-uncounted' }, 'Not counted') : null,
         sourceLink(entry)
       ),
@@ -1986,6 +2063,92 @@ function slotRow(row) {
   );
 }
 
+// ------------------------------------------------------------------- endings
+
+// The Endings page: a short hero and the layout renderEndingsBody fills. Built once.
+export function renderEndingsShell(app) {
+  const hero = h(
+    'section',
+    { class: 'hero hero--short' },
+    h('div', { class: 'hero-shade' }),
+    h('div', { class: 'hero-shade hero-shade--title' }),
+    h(
+      'div',
+      { class: 'frame' },
+      h('h1', { class: 'hero-title' }, 'Endings'),
+      h('p', { class: 'hero-intro' }, 'What each ending still needs, and which ones close others for good.')
+    )
+  );
+  const layout = h('div', { class: 'layout layout--route' });
+  app.replaceChildren(
+    hero,
+    h('div', { class: 'frame' }, h('div', { class: 'content' }, h('div', { class: 'start-thread start-thread--short', 'aria-hidden': 'true' }), layout))
+  );
+  applySiteBackdrop(app);
+  return layout;
+}
+
+// view: see runEndingsPage in endings-page.js. The rail is first in the document, as on the Route page.
+export function renderEndingsBody(layout, view) {
+  if (view.endings.length === 0) {
+    layout.className = 'layout layout--side-only';
+    layout.replaceChildren(
+      h('aside', { class: 'plate' }, h('h2', { class: 'plate-heading' }, 'Not in the guide yet'), h('p', { class: 'plate-text' }, 'The endings ship in a later batch.'))
+    );
+    return;
+  }
+  layout.replaceChildren(
+    h(
+      'aside',
+      { class: 'plate plate--rail route-rail', 'aria-labelledby': 'endings-rail-heading' },
+      h('h2', { class: 'plate-heading', id: 'endings-rail-heading' }, 'On this run'),
+      countBlock('collectibles', 'Endings reached', view.count, { complete: view.count.done === view.count.total }),
+      h('div', { class: 'toggles' }, switchControl('show-all', 'Show everything, spoilers included', view.showAll)),
+      h('p', { class: 'plate-help' }, 'An ending counts as reached when everything under it is marked done. The page follows your marks: undo one and the ending opens again.')
+    ),
+    h('div', { class: 'main-column route-list' }, ...view.endings.map((ending, i) => endingGroup(ending, i === view.endings.length - 1)))
+  );
+}
+
+// One Ending on the thread: its name (or its number while hidden), where it stands, what it closes, and its
+// conditions as ordinary entry rows, so they can be ticked or made the Goal here.
+function endingGroup(ending, isLast) {
+  const headingId = `ending-${ending.id}`;
+  const rows = ending.shown
+    ? ending.rows.map((row) => entryRow(row))
+    : [
+        h(
+          'li',
+          { class: 'entry entry--hidden' },
+          h(
+            'div',
+            { class: 'entry-rail' },
+            h('span', { class: 'entry-thread', 'aria-hidden': 'true' }),
+            h('span', { class: 'mark mark--knot mark--static mark--region', 'aria-hidden': 'true' })
+          ),
+          h('div', { class: 'entry-body' }, h('p', { class: 'entry-note' }, 'Its name and last step stay hidden until you visit the region it happens in.'))
+        ),
+      ];
+  return h(
+    'section',
+    { class: isLast ? 'route-group is-last' : 'route-group', 'aria-labelledby': headingId },
+    h(
+      'div',
+      { class: 'route-head' },
+      h('div', { class: 'entry-rail' }, h('span', { class: 'entry-thread', 'aria-hidden': 'true' })),
+      h(
+        'div',
+        { class: 'route-head-body' },
+        h('h2', { class: 'route-name', id: headingId }, ending.title),
+        h('span', { class: `route-meta ending-state ending-state--${ending.state}` }, ending.stateText),
+        ending.warning ? h('p', { class: 'ending-warning' }, ending.warning) : null,
+        ending.shown ? h('p', { class: 'ending-source entry-meta' }, sourceLink({ name: ending.title, source: ending.source })) : null
+      )
+    ),
+    h('ol', { class: 'entries' }, ...rows)
+  );
+}
+
 // ---------------------------------------------------------------------- goal
 
 // The Goal page (<body data-page="goal">, docs/CONTRACTS.md section 5). Built once; renderGoalBody fills it.
@@ -2018,6 +2181,7 @@ export function renderGoalBody(parts, view) {
   parts.layout.className = list ? 'layout layout--route' : '';
   if (view.mode === 'list') parts.layout.replaceChildren(goalRail(view), goalListColumn(view));
   else if (view.mode === 'done') parts.layout.replaceChildren(goalDoneMessage(view));
+  else if (view.mode === 'closed') parts.layout.replaceChildren(goalClosedMessage(view));
   else if (view.mode === 'retired') parts.layout.replaceChildren(goalRetiredMessage(view));
   else parts.layout.replaceChildren(goalNoneMessage(view));
 }
@@ -2076,7 +2240,7 @@ function goalListColumn(view) {
     'div',
     { class: 'main-column' },
     h('h2', { class: 'visually-hidden' }, 'What it still needs'),
-    h('ol', { class: 'entries goal-list' }, ...view.rows.map(goalRow)),
+    h('ol', { class: 'entries goal-list' }, ...view.rows.flatMap((row) => (row.choice ? [choiceRow(row.choice), goalRow(row)] : [goalRow(row)]))),
     h(
       'p',
       { class: 'route-legend plate-help' },
@@ -2162,6 +2326,21 @@ function goalDoneMessage(view) {
     h('div', { class: 'entry-meta goal-rail-meta' }, h('span', {}, typeLabel(goal.type)), regionLink(goal.regionHref, goal.regionName)),
     h('p', { class: 'goal-message-text' }, 'You marked your goal as done. Clear it, then choose another from the route, a region page or a tracker.'),
     h('div', { class: 'goal-rail-actions' }, clearGoalButton(true), h('a', { href: view.routeHref }, 'Open the route')),
+    h('p', { class: 'plate-help' }, GOAL_DEVICE_HELP)
+  );
+}
+
+// An Ending the player reached took the Goal away for this Run (js/endings.js).
+function goalClosedMessage(view) {
+  const goal = view.goal;
+  return h(
+    'section',
+    { class: 'plate goal-message', 'aria-labelledby': 'goal-heading' },
+    h('p', { class: 'goal-message-label' }, 'Closed on this run'),
+    h('h2', { class: 'goal-message-title', id: 'goal-heading', tabindex: '-1' }, goal.name),
+    h('div', { class: 'entry-meta goal-rail-meta' }, h('span', {}, typeLabel(goal.type)), regionLink(goal.regionHref, goal.regionName)),
+    h('p', { class: 'goal-message-text' }, 'An ending you reached closed this for good. Clear it, then choose another from the route, a region page or a tracker.'),
+    h('div', { class: 'goal-rail-actions' }, clearGoalButton(true), h('a', { href: view.endingsHref }, 'See the endings')),
     h('p', { class: 'plate-help' }, GOAL_DEVICE_HELP)
   );
 }

@@ -8,8 +8,11 @@
 
 import { loadData, pageHref } from './data.js';
 import { configureProgress, loadProgress, setDone, onProgressChange, loadGoal, setGoal, onGoalChange } from './progress.js';
-import { isAvailable, missingFor, directMissingFor, isRegionAvailable, isCounted } from './requirements.js';
+import { isAvailable, missingFor, directMissingFor, isCounted } from './requirements.js';
 import { renderMessage, renderTrackersShell, renderTrackersBody, needsText } from './render.js';
+import { revealRule } from './reveal.js';
+import { closedEntries } from './endings.js';
+import { choiceView } from './entry-view.js';
 
 // Which `type` goes on which tab. THIS IS A PROPOSAL, awaiting Athos (docs/CONTRACTS.md section 8,
 // "Which Tracker each type goes on"). It is the only place the grouping is written, so changing it is
@@ -65,7 +68,7 @@ const TABS = [
       { heading: 'Mementos', types: ['memento'] },
     ],
   },
-  { id: 'keys', label: 'Keys', groups: [{ types: ['key'] }] },
+  { id: 'keys', label: 'Keys', groups: [{ types: ['key', 'key-item'] }] },
   // Tasks. A Task is never counted, so the panel note says nothing here counts toward 100 percent.
   {
     id: 'tasks',
@@ -112,7 +115,7 @@ async function runTrackersPage(app) {
     renderMessage(app, { heading: 'The guide could not be loaded', paragraphs: [error.message] });
     return;
   }
-  const { regions, items, dataVersion, sample } = data;
+  const { regions, items, endings, dataVersion, sample } = data;
   configureProgress({ items, dataVersion, sample });
   document.title = 'Trackers | Silksong guide';
 
@@ -150,22 +153,13 @@ async function runTrackersPage(app) {
 
   // Same rule as the Region page: entries stay hidden until the Region is open and Visited (or something in
   // it is done), unless the player asks to read ahead.
-  function revealedRegions() {
-    const withDone = new Set(items.filter((item) => state.done.has(item.id)).map((item) => item.regionId));
-    const cache = new Map();
-    return (regionId) => {
-      if (!cache.has(regionId)) {
-        const open = isRegionAvailable(regionId, state.done, regions);
-        cache.set(regionId, state.showAll || (open && (state.visited.has(regionId) || withDone.has(regionId))));
-      }
-      return cache.get(regionId);
-    };
-  }
+  const revealedRegions = () => revealRule(state, items, regions);
 
-  function entryView(item) {
-    const available = isAvailable(item.id, state.done, items, regions);
+  function entryView(item, closedIds) {
+    const closed = closedIds.has(item.id); // an Ending already reached took it away (js/endings.js)
+    const available = !closed && isAvailable(item.id, state.done, items, regions);
     const done = state.done.has(item.id);
-    const direct = !done && !available ? directMissingFor(item.id, state.done, items, regions) : [];
+    const direct = !done && !closed && !available ? directMissingFor(item.id, state.done, items, regions) : [];
     const chainLength = direct.length ? missingFor(item.id, state.done, items, regions).length : 0;
     const region = regionsById.get(item.regionId);
     return {
@@ -181,6 +175,8 @@ async function runTrackersPage(app) {
       regionName: region ? region.name : item.regionId,
       regionHref: pageHref('region.html', { id: item.regionId }, sample),
       done,
+      closed,
+      choice: choiceView(item.id, data, state.done),
       available,
       isGoal: state.goal === item.id,
       // Once an entry is done, what it needed no longer matters (same rule as the Route).
@@ -200,6 +196,7 @@ async function runTrackersPage(app) {
     if (list.length === 0) return { id: tab.id, label: tab.label, empty: true };
 
     const revealed = revealedRegions();
+    const closedIds = closedEntries(endings, state.done, items);
     const { done, total } = tabCounts(tab);
     const counted = list.filter(isCounted).length;
 
@@ -213,7 +210,7 @@ async function runTrackersPage(app) {
       const hidden = group.entries.filter((item) => !revealed(item.regionId));
       return {
         heading: group.heading,
-        rows: shown.map(entryView),
+        rows: shown.map((item) => entryView(item, closedIds)),
         hiddenCount: hidden.length,
         hiddenRegions: new Set(hidden.map((item) => item.regionId)).size,
       };
@@ -250,6 +247,7 @@ async function runTrackersPage(app) {
       showAll: state.showAll,
       rosariesHref: pageHref('rosaries.html', {}, sample),
       buildsHref: pageHref('builds.html', {}, sample),
+      endingsHref: pageHref('endings.html', {}, sample),
     };
   }
 

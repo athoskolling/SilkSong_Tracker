@@ -1,0 +1,21 @@
+# Runs the unit tests and the data check on every push to main and every pull request.
+# It reads the repository and nothing else: no secrets, no deploy (Athos publishes; CLAUDE.md rule 8).
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test "tests/*.test.js"
+      - run: node scripts/validate-data.js
+      - run: node scripts/validate-data.js data/sample

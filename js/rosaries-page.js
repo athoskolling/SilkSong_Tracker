@@ -14,6 +14,7 @@ import { loadData, pageHref } from './data.js';
 import { configureProgress, loadProgress, setDone, onProgressChange, loadGoal, setGoal, onGoalChange } from './progress.js';
 import { isAvailable, missingFor, directMissingFor, isRegionAvailable, isCounted, rosariesToSpend } from './requirements.js';
 import { renderMessage, renderRosariesShell, renderRosariesBody, needsText, formatRosaries } from './render.js';
+import { revealRule } from './reveal.js';
 
 run();
 
@@ -65,11 +66,7 @@ async function runRosariesPage(app) {
 
   // Same rule as the Region page: entries stay hidden until the Region is open and Visited (or something in
   // it is done), unless the player asks to read ahead. Their prices are still in the total.
-  function revealedRegions() {
-    const withDone = new Set(items.filter((item) => state.done.has(item.id)).map((item) => item.regionId));
-    return (regionId) =>
-      state.showAll || (isRegionAvailable(regionId, state.done, regions) && (state.visited.has(regionId) || withDone.has(regionId)));
-  }
+  const revealedRegions = () => revealRule(state, items, regions);
 
   function entryView(item) {
     const available = isAvailable(item.id, state.done, items, regions);

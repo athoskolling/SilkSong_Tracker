@@ -120,7 +120,7 @@
 
 /* ---------------------------------------------------------------- Goal dock (every page but Goal) */
 
-/* The Goal kept in view: a box fixed in the bottom-right corner. Collapsed it is one line; open it lists the
+/* The Goal kept in view: a box fixed in the top-right corner. Collapsed it is one line; open it lists the
    rows the Goal still needs. Above the header (z-index 20) and below nothing else. On a phone it spans the
    width at the bottom, so it never covers more than the pill unless the player opens it. */
 .goal-dock {
@@ -130,7 +130,9 @@
   right: max(var(--gutter), calc((100% - var(--frame)) / 2 + var(--gutter)));
   z-index: 30;
   width: min(360px, calc(100vw - 32px));
-  max-height: calc(100vh - 104px);
+  /* Never taller than this: a full-height box hid the filters, tabs and counts in the right column of the
+     page. The list scrolls inside; "Open the goal page" shows all of it at once. */
+  max-height: min(320px, calc(100vh - 104px));
   display: flex;
   flex-direction: column;
   background: var(--lacquer);
@@ -217,6 +219,15 @@
   cursor: pointer;
 }
 .dock-link:hover { color: var(--silk); }
+
+.dock-row-choice { font-size: 13px; color: var(--ember); }
+.dock-row .entry-icon { width: 28px; height: 28px; }
+
+/* A window this wide has room for the box beside the page (1120px frame, 360px box, on both sides), so there
+   it covers nothing and may use the whole height. */
+@media (min-width: 1880px) {
+  .goal-dock { right: calc((100% - var(--frame)) / 2 - 360px); max-height: calc(100vh - 104px); }
+}
 
 @media (max-width: 700px) {
   .goal-dock { top: auto; right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 65vh; }

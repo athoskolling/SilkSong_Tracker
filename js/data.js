@@ -63,7 +63,23 @@ function listFrom({ path, json }, listKey) {
 
 // Returns { regions, items, endings, dataVersion, sample }.
 // "regions" is sorted by `order`, so "the first Region" is well defined.
-export async function loadData() {
+//
+// The files are read once per page: the page itself, the goal box and the search box all call this, and asking
+// the server three times for the same files only makes a slow connection slower. A failure is not remembered,
+// so a later call tries again. Callers share the same objects and must not change them.
+let loading = null;
+
+export function loadData() {
+  if (!loading) {
+    loading = readData();
+    loading.catch(() => {
+      loading = null;
+    });
+  }
+  return loading;
+}
+
+async function readData() {
   const sample = isSampleMode();
   const folder = sample ? 'data/sample' : 'data';
 

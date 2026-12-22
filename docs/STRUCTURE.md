@@ -31,7 +31,7 @@ How it differs from Hollow-Thingy: this is a **guide**, not only a checklist. It
 - **Shell Shards like the Rosaries** (Athos, 2026-10-20, ADR 0007): no Shell Shards number in Progress; what the site shows about them is worked out from entries. Which entries and which field waits for research (`docs/CONTRACTS.md` section 8).
 - **Build templates and synergies** (Athos, 2026-10-20, reversing "no templates" of the same day; ADR 0007): suggested Builds per Crest and pairs of Tools that work together, each with a source, in their own file `data/builds.json`. A Template is either our grouping or a guide's; using one fills the picker and never saves by itself.
 - **Places** (Athos, 2026-10-20, "whenever needed"; ADR 0007): benches, Bellway stations, shops, NPCs and other fixed spots per Region, in `data/places.json`. Not entries: never done, never counted, not on the Route, nothing in Progress. Shown on the Region page; a shop's stock links the Rosaries page to where to buy.
-- **Endings:** four (the four main endings; Athos, 2026-10-20, replacing the earlier "five"). The model supports them in V1, but **their data ships with the late-game batch, not in V1** (Athos, 2026-10-20): an Ending's conditions must be existing entries, and those entries are late-game. When they ship, each has conditions and a `locksOut` warning. The full endings screen is outside V1. `missable` on entries is optional and defaults to `false`.
+- **Endings:** four (the four main endings; Athos, 2026-10-20, replacing the earlier "five"). The model supports them in V1, but **their data ships with the late-game batch, not in V1** (Athos, 2026-10-20): an Ending's conditions must be existing entries, and those entries are late-game. When they ship, each has conditions and a `locksOut` warning. The endings screen came after V1 (2026-12-22). `missable` on entries is optional and defaults to `false`.
 - **Our own counts:** per-category counters ("Tools: 12 of 51"), never claiming to reproduce the game's completion percentage.
 - **One Run per account** in V1. "New run" offers an export before clearing.
 - **First sign-in:** union of local and cloud Progress; after that, the latest write wins.
@@ -62,9 +62,10 @@ In:
 Out of V1 (later):
 - Content for Regions outside the first batch (arrives in later batches, as it is verified).
 - Reading the game's save file automatically (now in Phase 5, below, as the last step).
-- The complete endings screen and a total completion percentage.
-- Endings data (ships with the late-game batch; Athos, 2026-10-20).
-- Search, advanced filters and a full offline mode.
+- A total completion percentage.
+- Advanced filters.
+
+Built since (2026-12-22, `docs/CONTRACTS.md` sections 2b, 2c, 5 and 6a): the endings screen (`endings.html`; its data shipped with Act 3), search on every page, and an offline copy of the site.
 
 ### Phase 5 scope: the full tracker (Athos, 2026-10-20)
 

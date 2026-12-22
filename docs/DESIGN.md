@@ -102,7 +102,7 @@ Empty state (new game): nothing is done, so the totals read "0 of N" and the nex
 - Spoilers on the Route: entries in a Region that is not Visited show only as a count, except the next step, which is always shown (Home names it anyway; Athos, 2026-10-20).
 - **Holding you up** rail (right on desktop, above the list on a phone).
 - A "Can be missed" flag on missable entries, with the reason in the entry body.
-- **Choice point** marker: "The next step closes at least one ending for good. The guide names which ones before you get there, so you can plan for it." The data rule that drives it is still open (see `docs/CONTRACTS.md`).
+- **Choice point** marker: "The next step closes at least one ending for good. The guide names which ones before you get there, so you can plan for it." Built 2026-12-22 as "The next step closes 2 endings for good on this run. See which before you go on": the count comes from the data, and the names stay on the Endings page because they are spoilers (`docs/CONTRACTS.md` sections 2b and 5).
 - A legend line at the bottom of the list, on a phone too (QA G2-4, decided 2026-10-20): "A bead is a collectible. Most count toward your totals; a few are only tracked and do not. A knot is a task: it adds nothing by itself but opens something else. A dashed thread means something is still missing."
 
 ### Account and backup (`account.html`)
@@ -119,6 +119,16 @@ Empty state (new game): nothing is done, so the totals read "0 of N" and the nex
 - Every row is shown in full, spoilers included (Athos, 2026-10-20). The page says so in one line, so a player is not surprised.
 - Home gets a small "Your goal" plate near "Next on the route". No header link.
 - The Goal is kept on this device only and is not in the backup file. The Goal page says so in one line; "How saving works" on the Account page may add a row.
+
+### Endings (`endings.html`, added 2026-12-22; no mockup, built from the Route's parts, awaits Athos's review)
+
+- Short hero, then the Route layout: a rail ("On this run", "Endings reached N of 4", show everything) and one group per Ending on the thread, with the Region-heading style and ordinary entry rows.
+- State beside the name: "You can reach it now", "N steps left", "Reached" (`--bronze`), "Closed on this run" (`--ember`). Under it, what reaching it closes, or what closed it.
+- Before its Regions are Visited an Ending is "Ending N" and one hidden row.
+
+### Search (every page, added 2026-12-22; no mockup, awaits Athos's review)
+
+- A dashed 44px button between the logo and the links; the icon alone under 375px. It opens a dialog in `--lacquer`, with the results on `--night` so the marks keep their ring.
 
 ## 7. Copy rules
 
