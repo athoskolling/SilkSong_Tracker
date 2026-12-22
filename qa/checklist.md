@@ -295,6 +295,18 @@ Each line is one checkable statement. **Fails as** is the severity if the line f
 | S-6 | `shellShards` is built only when Athos confirms the reading. Until then the field is absent everywhere. | Read `js/progress.js`. | minor | Checked absent on 2026-10-20. |
 | S-7 | The new fields survive two devices (sync rehearsal, P5-22). | Emulator rehearsal. | major | QA 1 / Athos. |
 
+## T. Endings, search and offline (2026-12-22)
+
+| ID | Check (expected) | How to check | Fails as | Note |
+|---|---|---|---|---|
+| T-1 | A new run shows "Ending 1" to "Ending 4" and no Ending name anywhere. | Read `endings.html` and Home with nothing done. | critical | Spoiler |
+| T-2 | A "Choice point" comes before Grand Mother Silk, Soul Snare while an earlier Ending is still open, and is gone when none is. | Route page, with and without the two earlier fights done. | major | |
+| T-3 | With Soul Snare done and the earlier fights not done, "Next on the route" is an Act 3 step and both fights read "Closed on this run". | Home, Route, Endings. | critical | |
+| T-4 | Search never names an entry in a Region not Visited unless its whole name is typed; it says how many it left out. | `/`, then a common word. | critical | Spoiler |
+| T-5 | Search works by keyboard alone; Escape closes it and focus returns. | `/`, type, Tab, Enter, Escape. | major | |
+| T-6 | After one visit with a connection every page opens without one, and a tick made then is still there. | Airplane mode on a real phone. | major | Athos |
+| T-7 | After a new version is published, one reload with a connection shows it. | Publish, reload. | critical | Athos |
+
 ---
 
 ## Not in this checklist
@@ -302,7 +314,6 @@ Each line is one checkable statement. **Fails as** is the severity if the line f
 - Firestore rules tests in the Emulator (QA 1 runs them; `tests/firestore-rules.test.js`).
 - The published rules and the deploy (Athos only).
 - Screen reader behaviour beyond the DOM attributes (K-15 is Athos).
-- The complete endings screen. V1 does not build it and has no Ending data to show (STRUCTURE section 3; N-10 in V1, N-18 when the late-game batch ships).
 
 ## Open questions this checklist depends on
 
@@ -321,7 +332,7 @@ Closed on 2026-10-20 (decisions recorded in `docs/DESIGN.md`, `GLOSSARY.md` and 
 Still open:
 
 - **Q8** (new): on a phone, is the legend ("A bead is a collectible ...") at the bottom of the page (DESIGN section 6 Route text) or above the list with the filter rail (DESIGN section 6 "rail above the list on a phone")? (D-7.)
-- **CONTRACTS section 8**: the data rule for the Route's "Choice point" marker (D-6), and what the three `spoiler` levels mean (assumed: hidden-until-Visited only).
+- **CONTRACTS section 8**: what the three `spoiler` levels mean (assumed: hidden-until-Visited only).
 - **N-16**: `silk-spear`'s Source points at the Moss Grotto Region page, not an entry page (Athos decides).
 - **Q9** (new, 2026-10-20, N-13): the wiki gives no Route position, so `step` cannot be compared with it. Proposal: N-13 compares `how`, `requires` and `missable` with the wiki, and `step` is checked against the Route Athos wrote (N-4). Athos decides.
 - **Q10** (new, 2026-10-20, N-13 and N-16): `moss-mother` links `source` to a Fextralife page, and `silk-spear` to the Moss Grotto Region page on Fextralife. The item 4 decision names the main wiki as the page to compare with. Athos decides whether these links change; the change to `data/` is dev-a's (owner of `data/*.json`).
