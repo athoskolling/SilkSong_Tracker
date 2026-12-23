@@ -364,8 +364,8 @@ function regionCard(region, guide, state, regionsWithDone, nextItem) {
     name: region.name,
     state: cardState,
     href: pageHref('region.html', { id: region.id }, guide.sample),
-    // A Locked Region never shows its picture (less to spoil), same as its own page.
-    heroUrl: region.heroImage && cardState !== 'locked' && cardState !== 'empty' ? imageUrl(region.heroImage) : null,
+    // A Locked Region shows its picture dimmed (Athos, 2026-12-23); its own page still does not show it.
+    heroUrl: region.heroImage && cardState !== 'empty' ? imageUrl(region.heroImage) : null,
     heroPosition: region.heroPosition || '50% 40%',
     collectibles: regionProgress(region.id, state.done, guide.items),
     tasks: taskProgress(regionItems, state.done),
