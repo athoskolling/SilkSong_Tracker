@@ -519,8 +519,8 @@ main { position: relative; isolation: isolate; }
 .regions .section-heading { margin-bottom: 24px; }
 
 /* Two cards to a row, four on a wide screen. The rules below widen the last cards of an uneven row, so the grid
-   always ends flush however many Regions are open. */
-.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 160px; gap: 8px; margin: 0; padding: 0; list-style: none; }
+   always ends flush however many Regions the guide has. */
+.places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(160px, auto); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .place { display: flex; min-width: 0; }
 .place-link {
   position: relative;
@@ -552,6 +552,10 @@ main { position: relative; isolation: isolate; }
 .is-filling .place-bar-fill { animation: fill-up 1s cubic-bezier(0.3, 0, 0.1, 1) backwards; }
 @keyframes fill-up { from { transform: scaleX(0); } }
 
+/* Locked: the place is there, but its light is out. It gets its colours when it opens. */
+.is-shut .place-picture { filter: grayscale(0.75) brightness(0.7); }
+.is-shut .place-name, .is-shut .place-facts { color: var(--soft); }
+
 /* The Region the next step is in. */
 .place.is-here { grid-column: 1 / -1; grid-row: span 2; }
 .is-here .place-link { box-shadow: 0 0 0 3px var(--light); }
@@ -563,7 +567,7 @@ main { position: relative; isolation: isolate; }
   .places--led > :last-child:nth-child(2n), .places:not(.places--led) > :last-child:nth-child(2n + 1) { grid-column: span 2; }
 }
 @media (min-width: 1001px) {
-  .places { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 190px; gap: 12px; }
+  .places { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(190px, auto); gap: 12px; }
   .place-words { padding: 44px 20px 20px; }
   .place-name { font-size: 29px; }
   .place.is-here { grid-column: span 2; }
@@ -581,12 +585,8 @@ main { position: relative; isolation: isolate; }
 
 .closed { margin-top: 48px; }
 .closed-heading { margin-bottom: 12px; font-size: 30px; }
-.closed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 6px 20px; margin: 0; padding: 0; list-style: none; }
-.closed-link { display: block; min-height: 44px; padding: 8px 0; text-decoration: none; }
-.closed-name { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1.1; }
-.closed-needs { display: block; margin-top: 3px; font-size: 16px; line-height: 1.35; color: var(--soft); }
-a.closed-link:hover .closed-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-@media (min-width: 641px) { .closed-list { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 32px; } }
+.closed-list { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; padding: 0; list-style: none; }
+.closed-name { font-family: var(--font-display); font-size: 24px; line-height: 1.2; color: var(--soft); }
 
 .home-rest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 400px); gap: 56px 96px; padding-top: 72px; padding-bottom: 104px; }
 .home-main { display: flex; flex-direction: column; gap: 56px; min-width: 0; }

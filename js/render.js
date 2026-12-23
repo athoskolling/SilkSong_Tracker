@@ -818,14 +818,14 @@ function typesSection(byType) {
   );
 }
 
-// The Regions the player can enter are picture cards; the one with the next step leads, larger. The others are
-// a short list of names that says what each still needs, so space goes to what the player can use now.
+// Every Region with entries is a picture card. The one with the next step leads, larger; then the others the player
+// can enter; then the Locked ones, dimmed, saying what they need. Regions with no entries are a list of names.
 function regionsSection(cards, first) {
-  const open = cards.filter((card) => card.state !== 'locked' && card.state !== 'empty');
-  const locked = cards.filter((card) => card.state === 'locked');
   const empty = cards.filter((card) => card.state === 'empty');
+  const locked = cards.filter((card) => card.state === 'locked');
+  const open = cards.filter((card) => card.state !== 'locked' && card.state !== 'empty');
   const lead = open.find((card) => card.hasNext);
-  const ordered = lead ? [lead, ...open.filter((card) => card !== lead)] : open;
+  const ordered = [...(lead ? [lead] : []), ...open.filter((card) => card !== lead), ...locked];
 
   const classes = ['places'];
   if (lead) classes.push('places--led');
@@ -840,58 +840,58 @@ function regionsSection(cards, first) {
       h('h2', { class: 'section-heading section-heading--big', id: 'regions-heading' }, 'Regions'),
       cards.length ? null : h('p', { class: 'section-intro' }, 'The guide has no regions yet.'),
       ordered.length ? h('ul', { class: classes.join(' ') }, ...ordered.map(placeCard)) : null,
-      closedRegions(`${locked.length} still locked`, locked),
-      closedRegions('Not in the guide yet', empty)
+      emptyRegions(empty)
     )
   );
 }
 
-// One Region the player can enter. card: see regionCard in main.js.
+// One Region. card: see regionCard in main.js.
 function placeCard(card) {
+  const locked = card.state === 'locked';
   // A Region with no Collectibles is measured by its Tasks, so its bar still has something to show.
   const useTasks = card.collectibles.total === 0;
   const count = useTasks ? card.tasks : card.collectibles;
-  const seen = card.state !== 'available';
+  const seen = card.state === 'visited' || card.state === 'complete';
   const share = card.state === 'complete' ? 1 : seen && count.total > 0 ? count.done / count.total : 0;
 
   const facts = [];
   if (card.hasNext) facts.push('The next step is here.');
   if (card.state === 'complete') facts.push('Complete.');
-  facts.push(seen ? `${count.done} of ${count.total} ${useTasks ? 'tasks' : 'collectibles'}` : 'Not visited yet');
+  if (locked) facts.push(card.needs);
+  else facts.push(seen ? `${count.done} of ${count.total} ${useTasks ? 'tasks' : 'collectibles'}` : 'Not visited yet');
+
+  const classes = ['place'];
+  if (card.hasNext) classes.push('is-here');
+  if (locked) classes.push('is-shut');
 
   return h(
     'li',
-    { class: card.hasNext ? 'place is-here' : 'place', 'data-world': card.id },
+    { class: classes.join(' '), 'data-world': card.id },
     h(
       'a',
       { class: 'place-link', href: card.href },
-      card.heroUrl ? h('img', { class: 'place-picture', src: card.heroUrl, alt: '', decoding: 'async', style: { objectPosition: card.heroPosition } }) : null,
+      card.heroUrl ? h('img', { class: 'place-picture', src: card.heroUrl, alt: '', loading: 'lazy', decoding: 'async', style: { objectPosition: card.heroPosition } }) : null,
       h(
         'span',
         { class: 'place-words' },
+        locked ? h('span', { class: 'visually-hidden' }, 'Locked: ') : null,
         h('span', { class: 'place-name' }, card.name),
         ' ',
         h('span', { class: 'place-facts num' }, facts.join(' ')),
-        h('span', { class: 'place-bar', 'aria-hidden': 'true' }, h('span', { class: 'place-bar-fill', style: { width: `${Math.round(share * 100)}%` } }))
+        locked ? null : h('span', { class: 'place-bar', 'aria-hidden': 'true' }, h('span', { class: 'place-bar-fill', style: { width: `${Math.round(share * 100)}%` } }))
       )
     )
   );
 }
 
-// Regions that cannot be opened: a Locked one links to its page, which lists everything it needs. A Region with no
-// entries has nothing to open, so it is not a link.
-function closedRegions(heading, cards) {
+// Regions with no entries: there is nothing to open, so they are names, not links.
+function emptyRegions(cards) {
   if (!cards.length) return null;
-  const words = (card) => [h('span', { class: 'closed-name' }, card.name), ' ', card.needs ? h('span', { class: 'closed-needs num' }, card.needs) : null];
   return h(
     'div',
     { class: 'closed' },
-    h('h3', { class: 'closed-heading' }, heading),
-    h(
-      'ul',
-      { class: 'closed-list' },
-      ...cards.map((card) => h('li', {}, card.state === 'empty' ? h('div', { class: 'closed-link' }, ...words(card)) : h('a', { class: 'closed-link', href: card.href }, ...words(card))))
-    )
+    h('h3', { class: 'closed-heading' }, 'Not in the guide yet'),
+    h('ul', { class: 'closed-list' }, ...cards.map((card) => h('li', { class: 'closed-name' }, card.name)))
   );
 }
 
